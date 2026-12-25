@@ -1,0 +1,14 @@
+{
+  "name": "caw-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "test": "node --test",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "emails": "wrangler d1 execute DB --remote --command \"SELECT email, created_at FROM early_access ORDER BY created_at\""
+  },
+  "devDependencies": {
+    "wrangler": "^4.86.0"
+  }
+}
