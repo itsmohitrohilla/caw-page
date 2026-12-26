@@ -1,4 +1,6 @@
-// The private lists of early access emails and comments at /admin/<ADMIN_KEY>. Any other address looks like a page that does not exist.
+// The private lists of early access emails, comments and visits at /admin/<ADMIN_KEY>. Any other address looks like a page that does not exist.
+import { cameFrom, part, readVisits, UNITS, visitsPage } from './visits.js';
+
 const WEEK = 7 * 24 * 60 * 60;
 const text = new TextEncoder();
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -11,7 +13,7 @@ async function sign(env, message) {
 // Comparing signatures instead of the values gives nothing away through timing.
 const same = async (env, a, b) => (await sign(env, String(a))) === (await sign(env, String(b)));
 
-const escape = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const escape = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const HEADERS = {
   'Cache-Control': 'no-store',
@@ -49,13 +51,13 @@ const signIn = (error, status) => page(`<main class="door">
 </main>`, { status });
 
 const iso = (value) => new Date(value).toISOString();
-const stamp = (value) => {
+export const stamp = (value) => {
   const when = iso(value);
   return `<time datetime="${when}">${when.slice(0, 10)}</time>`;
 };
 
 /** "Chrome on Mac" from the long line a browser sends. The CSV keeps the long line. */
-const device = (agent) => {
+export const device = (agent) => {
   if (!agent) return '';
   const find = (names) => names.find(([, sign]) => agent.includes(sign))?.[0] ?? 'Other';
   const browser = find([['Edge', 'Edg'], ['Opera', 'OPR'], ['Samsung Internet', 'SamsungBrowser'], ['Firefox', 'Firefox'], ['Firefox', 'FxiOS'], ['Chrome', 'CriOS'], ['Chrome', 'Chrome'], ['Safari', 'Safari']]);
@@ -69,17 +71,22 @@ const aboutCells = (item) => [
 const ABOUT_CSV = ['place', 'time zone', 'device', 'language', 'came from'];
 const aboutLine = (item) => [item.place, item.timezone, item.device, item.language, item.source].map((value) => value ?? '');
 
-/** One of the two lists: its rows, with totals, search, Copy emails and a CSV of everything. */
-const list = ({ title, view, rows, head, row, search, empty }) => page(`<header>
+/** The frame every signed-in page shares. */
+export const shell = (view, body, script) => page(`<header>
   <img src="/caw.svg" alt="Caw" width="126" height="44">
   <nav aria-label="Lists">
     <a href="?"${view ? '' : ' aria-current="page"'}>Early access</a>
-    <a href="?comments"${view ? ' aria-current="page"' : ''}>Comments</a>
+    <a href="?comments"${view === 'comments' ? ' aria-current="page"' : ''}>Comments</a>
+    <a href="?visits"${view === 'visits' ? ' aria-current="page"' : ''}>Visits</a>
   </nav>
   <form method="post"><button class="quiet" name="leave" value="1">Sign out</button></form>
 </header>
 <main>
-  <h1>${title}</h1>
+  ${body}
+</main>`, { script });
+
+/** One of the two lists: its rows, with totals, search, Copy emails and a CSV of everything. */
+const list = ({ title, view, rows, head, row, search, empty }) => shell(view, `<h1>${title}</h1>
   <dl>
     <div><dt>All</dt><dd>${rows.length}</dd></div>
     <div><dt>Last 7 days</dt><dd data-days="7"></dd></div>
@@ -94,8 +101,7 @@ const list = ({ title, view, rows, head, row, search, empty }) => page(`<header>
     <thead><tr>${head.map((name) => `<th>${name}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((item) => `<tr>${row(item)}</tr>`).join('')}</tbody>
   </table>
-  <p class="none" hidden>Nothing matches that.</p>` : `<p class="none">${empty}</p>`}
-</main>`, { script: `
+  <p class="none" hidden>Nothing matches that.</p>` : `<p class="none">${empty}</p>`}`, `
 const rows = [...document.querySelectorAll('tbody tr')];
 const midnight = new Date().setHours(0, 0, 0, 0);
 const times = rows.map((row) => new Date(row.querySelector('time').dateTime));
@@ -115,7 +121,7 @@ copy?.addEventListener('click', async () => {
   const shown = new Set(rows.filter((row) => !row.hidden).map((row) => row.querySelector('.email').textContent));
   try { await navigator.clipboard.writeText([...shown].join('\\n')); copy.textContent = 'Copied ' + shown.size; } catch { copy.textContent = 'Copy failed'; }
   setTimeout(() => { copy.textContent = 'Copy emails'; }, 1800);
-});` });
+});`);
 
 const peopleList = (rows) => list({
   title: 'Early access', view: '', rows,
@@ -183,6 +189,19 @@ export async function admin(request, env, sql) {
   }
 
   if (!signedIn) return signIn('', 200);
+
+  if (searchParams.has('visits')) {
+    try {
+      if (searchParams.has('csv')) {
+        const all = await sql`select visitor, created_at, seconds, depth, place, timezone, device, language, source from caw_visits order by created_at desc`;
+        return csv('caw-visits', ['when', 'visitor', 'seconds on page', 'got to', 'came from site', ...ABOUT_CSV], all.map((visit) => [iso(visit.created_at), visit.visitor.slice(0, 12), visit.seconds, part(visit.depth), cameFrom(visit.source), ...aboutLine(visit)]));
+      }
+      const wanted = searchParams.get('visits');
+      const unit = Object.hasOwn(UNITS, wanted) ? wanted : 'day';
+      const zone = request.cf?.timezone ?? 'UTC';
+      return visitsPage(await readVisits(sql, unit, zone), unit, zone);
+    } catch (error) { return failed(error); }
+  }
 
   let people, comments;
   try {

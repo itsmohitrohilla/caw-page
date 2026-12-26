@@ -1,6 +1,6 @@
 # getcaw.com
 
-The early access page for Caw, the Mac app. HTML and CSS in `public/`, scripts in `src/`, plus one Cloudflare Worker
+The early access page for Caw, the Mac app. HTML and CSS in `public/`, scripts in `src/`, plus one small server
 (`src/worker.js`) that saves emails and comments to Supabase and shows them on a private admin page.
 
 ## Run it
@@ -31,23 +31,27 @@ on the admin page, Hide takes it down and Show puts it back. The page only ever 
 comment: the 40 newest and up to 40 random others. The admin list and its CSV also have
 the email, the time, and whether that person reserved a copy.
 
+## The visits
+
+The page counts every time it is opened (table `caw_visits`): when, for how long, how far down, place, device, language and where
+from. `/admin/<ADMIN_KEY>?visits` shows totals, daily, weekly and monthly charts, and a CSV. Known bots are left out. A visitor is a
+scrambled connection and browser, so two people sharing both count as one, and one person on two devices as two.
+
 ## Put it live
 
-1. `npx wrangler login`
-2. `npm run deploy`
-3. `npx wrangler secret put SUPABASE_DB_URL`, and the same for the three `ADMIN_` values.
-4. Add getcaw.com to Cloudflare, change its nameservers at GoDaddy to the ones Cloudflare shows, then add getcaw.com
-   under the Worker's Settings > Domains & Routes.
+getcaw.com is the Vercel project `caw-page`. `npx vercel login` once, then `npx vercel deploy --prod`. The four values from `.env` are
+in the project's Environment Variables. `vercel.json` sends `/api` and `/admin` to `api/index.js`, which runs the same
+`src/worker.js` as the local preview, in Sydney next to the database.
 
 ## How the page is made
 
 - `DESIGN.md`: logo, colours, type, words. Read it before changing the look.
 - `public/index.html`, `public/style.css`: the page.
-- `src/main.js` starts everything. `src/stage.js` rolls the opening film and flies the
-  3D crow between the elements marked `data-crow`. `src/letters.js` is the 3D headline; after changing its words or font run
+- `src/main.js` starts everything. `src/stage.js` plays the opening and shows the
+  3D crow on the elements marked `data-crow`. `src/letters.js` is the 3D headline; after changing its words or font run
   `python3 scripts/letters.py`. `src/crow.js` is the crow itself, `src/flock.js` its friends in the
   footer.
-- `npm run build` bundles `src/` into `public/js/`. `npm run dev` and `npm run deploy` do it for you.
+- `npm run build` bundles `src/` into `public/js/`. `npm run dev` and Vercel do it for you.
 - `blender/crow3d.py` builds the crow. The command is at the top of the file.
 - `film/` (demo film for the launch, earlier heroes) and the original logo files stay on the owner's Mac and are not in git.
 

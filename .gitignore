@@ -1,8 +1,9 @@
 node_modules
 .wrangler
+.vercel
 .dev.vars
 .DS_Store
 public/js
-.env
 film
 Caw_logo_Png copy
+.env*

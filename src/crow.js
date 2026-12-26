@@ -48,11 +48,6 @@ export async function createCrow({ body = '#010102', line = '#ffd628' } = {}) {
   n.wingL.scale.set(1, 1, -1);
   for (const f of [n.footR, n.footL]) f.rotation.order = 'ZXY';
 
-  // Both eyes are one mesh: this is the middle of the near one.
-  const eyeSpot = new THREE.Vector3();
-  const dots = n.eyeOpen.geometry.attributes.position;
-  for (let i = 0; i < dots.count; i++) if (dots.getZ(i) > 0) eyeSpot.x += dots.getX(i) * 2 / dots.count, eyeSpot.y += dots.getY(i) * 2 / dots.count, eyeSpot.z += dots.getZ(i) * 2 / dots.count;
-
   let pose = POSES.stand;
   let flapping = false, kicking = false, beakAmount = null;
   let stride = 0, walking = 0;
@@ -134,8 +129,6 @@ export async function createCrow({ body = '#010102', line = '#ffd628' } = {}) {
 
   const api = {
     object,
-    /** The middle of its eye, in the scene. */
-    eye(at) { return n.eyeOpen.localToWorld(at.copy(eyeSpot)); },
     /** Where its voice comes from, in the scene. */
     mouth: (at) => n.beakTop.getWorldPosition(at),
     update(dt) {

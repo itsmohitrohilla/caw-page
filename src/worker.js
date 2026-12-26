@@ -4,8 +4,8 @@ import { admin } from './admin.js';
 
 const reply = (status, error) => Response.json(error ? { error } : { ok: true }, { status });
 
-// Workers cannot share a connection between requests. Supabase's transaction pooler has no prepared statements.
-const connect = (env) => postgres(env.SUPABASE_DB_URL, { max: 1, prepare: false, fetch_types: false, connect_timeout: 10 });
+// One connection for each request. Supabase's transaction pooler has no prepared statements.
+export const connect = (env) => postgres(env.SUPABASE_DB_URL, { max: 1, prepare: false, fetch_types: false, connect_timeout: 10 });
 
 /** What the visitor's connection and browser say about them. The privacy page lists these: keep the two in step. */
 function about(request, form) {
@@ -20,8 +20,8 @@ function about(request, form) {
   };
 }
 
-/** What the hourly limits count by. Scrambled, so the table holds no email or IP address. */
-const scramble = (env, text) => createHmac('sha256', env.ADMIN_KEY).update(text).digest('hex');
+/** What limits and visitors are counted by. Scrambled, so no table holds an email or IP address for it. */
+export const scramble = (env, text) => createHmac('sha256', env.ADMIN_KEY).update(text).digest('hex');
 /** Where a request comes from. One home or phone owns a whole IPv6 block, so only its first half counts. */
 const origin = (request) => {
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
@@ -44,6 +44,32 @@ async function receive(request, env, kind) {
   // "website" is hidden from people, so only bots fill it in.
   if (form.get('website')) return { answer: reply(200) };
   return { form, email, from: about(request, form) };
+}
+
+const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python/i;
+/** Counts a visit. The page sends it when it opens, and again with the time spent whenever it is left. */
+async function visit(request, env, sql) {
+  if (request.method !== 'POST') return reply(405, 'Use POST.');
+  const agent = request.headers.get('user-agent') ?? '';
+  if (!agent || BOTS.test(agent)) return reply(200);
+  const { success } = await env.VISITS.limit({ key: origin(request) });
+  if (!success) return reply(429, 'Too many visits.');
+  if (Number(request.headers.get('content-length')) > 10_000) return reply(413, 'That is too long.');
+  const form = await request.formData().catch(() => null);
+  const id = String(form?.get('id'));
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return reply(400, 'Bad visit.');
+  const whole = (field, low, high) => Math.min(high, Math.max(low, Math.round(Number(form.get(field))) || low));
+  const from = about(request, form);
+  try {
+    // Half an hour at most, so a forgotten tab does not spoil the average.
+    await sql`insert into caw_visits (id, visitor, seconds, depth, place, timezone, device, language, source)
+      values (${id}, ${scramble(env, `visitor ${origin(request)} ${agent}`)}, ${whole('seconds', 0, 1800)}, ${whole('depth', 1, 5)}, ${from.place}, ${from.timezone}, ${from.device}, ${from.language}, ${from.source})
+      on conflict (id) do update set seconds = greatest(caw_visits.seconds, excluded.seconds), depth = greatest(caw_visits.depth, excluded.depth)`;
+    return reply(200);
+  } catch (error) {
+    console.error('visit insert failed', error);
+    return reply(500, 'Not counted.');
+  }
 }
 
 async function join(request, env, sql) {
@@ -110,7 +136,7 @@ async function comments(request, env, sql) {
   }
 }
 
-const ROUTES = { '/api/early-access': join, '/api/comments': comments };
+const ROUTES = { '/api/early-access': join, '/api/comments': comments, '/api/visit': visit };
 
 export default {
   async fetch(request, env, ctx) {

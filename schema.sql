@@ -39,3 +39,16 @@ create table if not exists public.caw_limits (
 );
 alter table public.caw_limits enable row level security;
 revoke all on public.caw_limits from anon, authenticated;
+
+-- One row for each time the page is opened. visitor is a scrambled connection and browser: the same person counts once, without an IP address or a cookie.
+create table if not exists public.caw_visits (
+  id uuid primary key,
+  visitor text not null,
+  created_at timestamptz not null default now(),
+  seconds int not null default 0,
+  depth smallint not null default 1 check (depth between 1 and 5),
+  place text, timezone text, device text, language text, source text
+);
+alter table public.caw_visits enable row level security;
+revoke all on public.caw_visits from anon, authenticated;
+create index if not exists caw_visits_when on public.caw_visits (created_at desc);

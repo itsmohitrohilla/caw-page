@@ -50,21 +50,43 @@ const bird = import('./stage.js').then(({ createStage }) => createStage($('canva
   document.documentElement.classList.add('crowed');
 }, (error) => console.warn('The 3D crow could not start, keeping the flat one.', error));
 
-// The opening shot plays once through, and never keeps anyone longer than five seconds. A click or a key cuts it short.
+// The crow bursts in the moment it is ready, and never keeps anyone longer than five seconds.
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
-const skip = new Promise((done) => { for (const type of ['pointerdown', 'keydown']) addEventListener(type, done, { once: true }); });
-Promise.race([Promise.all([bird, document.fonts.ready, Promise.race([wait(calm ? 0 : 2500), skip])]), wait(5000)]).then(async () => {
-  // The cut to the live camera hides in a blink.
-  document.documentElement.classList.add('blink');
-  await wait(calm ? 0 : 120);
+Promise.race([Promise.all([bird, document.fonts.ready]), wait(5000)]).then(() => {
   open = true;
   document.documentElement.classList.add('open');
 });
 
+// ---- Counts the visit for the admin page: once when it opens, then the time spent and how far they got, whenever the page is left.
+const source = [document.referrer, location.search].filter(Boolean).join(' ');
+const visit = crypto.randomUUID();
+let spent = 0;
+let since = null;
+let depth = 1;
+function report() {
+  const body = new FormData();
+  for (const [name, value] of Object.entries({ id: visit, seconds: Math.round(spent / 1000), depth, source })) body.set(name, value);
+  navigator.sendBeacon('/api/visit', body);
+}
+function look() {
+  if (!document.hidden) { if (since === null && !spent) report(); since ??= performance.now(); return; }
+  if (since === null) return;
+  spent += performance.now() - since;
+  since = null;
+  report();
+}
+document.addEventListener('visibilitychange', look);
+look();
+const parts = ['.hero', '.more', '.paper', '.wall', '.foot'].map($);
+const reached = new IntersectionObserver((seen) => {
+  for (const { isIntersecting, target } of seen) if (isIntersecting) depth = Math.max(depth, parts.indexOf(target) + 1);
+}, { rootMargin: '-50% 0px' });
+for (const el of parts) reached.observe(el);
+
 /** Sends a form and gives back the answer, or throws words a person can read. */
 async function send(form, body) {
   let response;
-  body.set('source', [document.referrer, location.search].filter(Boolean).join(' '));
+  body.set('source', source);
   try { response = await fetch(form.action, { method: 'POST', body }); } catch { throw new Error('No connection. Check your internet and try again.'); }
   const answer = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(answer.error ?? 'Something went wrong. Please try again.');

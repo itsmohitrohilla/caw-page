@@ -64,7 +64,7 @@ export function createLetters(title, calm) {
         one.up = from.y - innerHeight / 2 + one.y - scrollY;
         one.far = Math.hypot(one.side, one.up);
         one.roll = (i % 2 ? 1 : -1) * 0.9;
-        one.wait = i * 0.055;
+        one.wait = i * 0.035;
         one.push = 0;
       });
     },

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "npm run build && wrangler dev",
     "test": "node --test",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npx vercel deploy --prod",
     "build": "rm -rf public/js && esbuild src/main.js --bundle --minify --splitting --format=esm --target=safari17 --outdir=public/js",
     "db": "node --env-file=.env scripts/db.js"
   },

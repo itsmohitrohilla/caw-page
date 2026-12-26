@@ -9,6 +9,7 @@ function setup({ allowed = true, free = 1, broken = false, rows = [] } = {}) {
   const env = {
     ASSETS: { fetch: () => new Response('page') },
     LIMIT: { limit: async () => ({ success: allowed }) },
+    VISITS: { limit: async () => ({ success: allowed }) },
     ADMIN_KEY: KEY, ADMIN_USER: 'crow', ADMIN_PASSWORD: 'nest',
     sql: async (parts, ...values) => {
       if (broken) throw new Error('down');
@@ -147,6 +148,42 @@ test('only someone signed in can read, show or hide comments', async () => {
   assert.doesNotMatch(html, /<b>Sam/);
   const csv = await (await send(`/admin/${KEY}?comments&csv`, null, { cookie })).text();
   assert.match(csv, /"<b>Sam<\/b>","sam@evil.com","'=1\+1 ""hi""","2026-12-26T10:00:00.000Z","no","yes","Pune, IN","","","",""/);
+});
+
+const visit = { id: remark.id, seconds: '75', depth: '3', source: 'https://www.news.example/a' };
+const browser = { 'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/140', 'cf-connecting-ip': '1.2.3.4' };
+
+test('counts a visit without its IP address, and leaves out bots, nonsense and floods', async () => {
+  const { env, send } = setup();
+  let saved = [];
+  env.sql = async (parts, ...values) => { saved = values; return []; };
+  assert.equal((await send('/api/visit', visit, browser)).status, 200);
+  assert.deepEqual([saved[0], ...saved.slice(2, 4)], [remark.id, 75, 3]);
+  assert.match(saved[1], SCRAMBLED);
+  assert.doesNotMatch(saved.join(), /1\.2\.3\.4/);
+  await send('/api/visit', { ...visit, seconds: '999999', depth: 'x' }, browser);
+  assert.deepEqual(saved.slice(2, 4), [1800, 1]);
+  saved = [];
+  assert.equal((await send('/api/visit', visit, { 'user-agent': 'Googlebot/2.1' })).status, 200);
+  assert.equal((await send('/api/visit', { ...visit, id: 'x' }, browser)).status, 400);
+  assert.equal((await send('/api/visit', null, browser)).status, 405);
+  assert.deepEqual(saved, []);
+  assert.equal((await setup({ allowed: false }).send('/api/visit', visit, browser)).status, 429);
+});
+
+test('only someone signed in sees the visits, and they are safe to show', async () => {
+  const { env, send } = setup();
+  const row = { ...visit, visitor: 'abcdef123456', seconds: 75, depth: 3, created_at: '2026-12-26T10:00:00Z', place: '<img src=x>', device: browser['user-agent'], source: '=1 ?utm_source=<b>x' };
+  const total = { views: 1234, visitors: 5, again: 2, seconds: 75, reserved: 1, comments: 0, at: '2026-12-26' };
+  env.sql = async (parts) => { const query = parts.join('?'); return query.includes('grouping') ? [{ kind: 0b01111, name: '<img src=x>', views: 3 }] : query.includes('unnest') || query.includes('generate_series') ? [total] : [row]; };
+  for (const path of ['?visits', '?visits&csv']) assert.doesNotMatch(await (await send(`/admin/${KEY}${path}`)).text(), /1,234|abcdef/);
+  const cookie = await signIn(send);
+  for (const unit of ['', '=week', '=month', '=constructor']) {
+    const html = await (await send(`/admin/${KEY}?visits${unit}`, null, { cookie })).text();
+    assert.match(html, /1,234/); assert.match(html, /1m 15s/); assert.match(html, /Chrome on Mac/);
+    assert.doesNotMatch(html, /<img src=x>|<b>x/);
+  }
+  assert.match(await (await send(`/admin/${KEY}?visits&csv`, null, { cookie })).text(), /"abcdef123456","75","Your voice stays home"/);
 });
 
 test('an expired sign-in stops working', async (t) => {

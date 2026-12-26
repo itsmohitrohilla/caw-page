@@ -40,24 +40,9 @@ img { display: block; }
 .button:hover { background: #ffdf3d; transform: translateY(-1px); }
 .button:active { transform: translateY(2px); }
 
-/* The opening shot: a black screen, one eye. The live camera then pulls back and the black is the crow. Clears itself if the script never runs. */
-.loader { position: fixed; z-index: 40; inset: 0; display: grid; align-content: center; justify-items: center; background: var(--night); color: var(--yolk); text-align: center; animation: loader-out .5s 6s forwards; }
-.loader__eye { width: clamp(15rem, 44vw, 35rem); overflow: visible; animation: look 2.6s var(--ease) both; }
-.loader__eye path { fill: none; stroke: var(--yolk); stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
-.loader__open { animation: wake 2.6s step-end both; }
-.loader__shut { animation: doze 2.6s step-end both; }
-.loader p { grid-area: 2 / 1; margin-top: clamp(2.5rem, 7vh, 4.5rem); padding-inline: 1rem; font: 600 clamp(1.75rem, 4vw, 3.5rem)/1.1 var(--display); letter-spacing: -.02em; opacity: 0; animation: title 1.05s .45s both; }
-.loader p + p { animation: title-last .4s 1.55s var(--ease) both; }
-.blink .loader__open { animation: none; opacity: 0; }
-.blink .loader__shut { animation: none; opacity: 1; }
-.blink .loader p { animation: none; opacity: 0; }
-.open .loader { z-index: 9; animation: none; visibility: hidden; opacity: 0; transition: opacity .9s .35s ease-in-out, visibility 0s 1.25s; }
-.open .loader > * { visibility: hidden; }
-@keyframes wake { 0% { opacity: 0; } 12% { opacity: 1; } 38% { opacity: 0; } 42% { opacity: 1; } 100% { opacity: 1; } }
-@keyframes doze { 0% { opacity: 1; } 12% { opacity: 0; } 38% { opacity: 1; } 42%, 100% { opacity: 0; } }
-@keyframes look { 0%, 24% { transform: none; } 32%, 48% { transform: translate(-9%, 3%); } 60%, 80% { transform: translate(9%, -2%); } 94%, 100% { transform: none; } }
-@keyframes title { 0% { opacity: 0; transform: translateY(1rem); } 25%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes title-last { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; } }
+/* Plain yellow until the crow is loaded, then it bursts in from below. Clears itself if the script never runs. */
+.loader { position: fixed; z-index: 40; inset: 0; background: var(--yolk); animation: loader-out .3s 6s forwards; }
+.open .loader { display: none; }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
 
 .brand { position: absolute; z-index: 3; left: 50%; top: 1.25rem; translate: -50% 0; display: inline-flex; align-items: center; min-height: 44px; }
@@ -70,8 +55,8 @@ h1 { position: absolute; left: 0; right: 0; top: clamp(5.5rem, 12.5vh, 8rem); fo
 .crowed .flat { display: none; }
 [data-crow="hero"] { position: absolute; left: 22%; bottom: 0; width: 0; height: 0; }
 .pitch { position: absolute; z-index: 12; right: var(--gutter); bottom: clamp(2.5rem, 9vh, 6rem); width: min(33rem, 42vw); }
-.pitch > * { animation: rise .7s 2.1s var(--ease) both paused; }
-.pitch > :nth-child(2) { animation-delay: 2.22s; }
+.pitch > * { animation: rise .6s .75s var(--ease) both paused; }
+.pitch > :nth-child(2) { animation-delay: .85s; }
 .open .pitch > *, html:not(.live) .pitch > * { animation-play-state: running; }
 @keyframes rise { from { opacity: 0; transform: translateY(2rem); } }
 .sub { font-size: clamp(1.0625rem, 1.35vw, 1.3125rem); font-weight: 500; line-height: 1.4; text-wrap: balance; }
@@ -198,6 +183,9 @@ canvas.crow { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%;
   h1 { top: 4.75rem; font-size: min(17vw, 11.5vh); line-height: 1.02; }
   h1 span { display: block; }
   .pitch { left: var(--gutter); right: var(--gutter); top: calc(5.75rem + 2.04 * min(17vw, 11.5vh)); bottom: auto; width: auto; max-width: 34rem; margin-inline: auto; text-align: center; }
+  /* The letters pass here on their way up, so the words wait for them. */
+  .pitch > * { animation-delay: 1.25s; }
+  .pitch > :nth-child(2) { animation-delay: 1.35s; }
   .sub strong { font-size: min(1.75rem, 7.2vw); }
   .flat { left: 50%; translate: -50% 0; bottom: -12vh; height: 48vh; }
   [data-crow="hero"] { left: 40%; }

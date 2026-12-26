@@ -12,7 +12,7 @@ Mood: a cheeky, half-asleep crow, black on yellow like the logo tile. Soft, toy-
 |---|---|---|
 | `--yolk` | #ffd628 | the brand: the whole hero, logo tile, main button, the group names |
 | `--ink` | #22252a | the crow, text on light, buttons on yellow |
-| `--night` | #060607 | the opening shot, the email field |
+| `--night` | #060607 | the email field |
 | `--white` | #ffffff | tiles, fields |
 Body text on light: ink or #43506a.
 
@@ -32,8 +32,8 @@ No menu bar. No emoji or stock icons (the 16 feature icons in `public/icons.svg`
 The hero is a poster: headline across the top, giant crow bottom left, one line and the form bottom right. On phones it is one column with the crow rising from the bottom. The beak never touches words. Below the hero everything sits on one centre line, and the crow stands on the heading. One main action: reserve your copy. Only after that does a second form open, for a comment. The offer is said once, under the form, never again further down.
 
 ## Page: short, one idea per part
-0. **Opening film**: a black screen, one yellow eye opens and looks round, "Productivity app for Mac", then "Coming soon". It blinks, the camera pulls back and the black turns out to be the crow. About 2.6 s, then 1.7 s of pulling back. A click or a key cuts it short. Reduced motion skips it.
-1. **Hero**: yellow. The crow opens its beak and the 3D headline flies out letter by letter. Letters lean to the pointer, jump when typed on the keyboard, and shake while Space is held. The crow watches the pointer, and the email field while someone uses it. The field is made like the crow: black with yellow writing. The logo sits centred above the headline. After reserving, the code is not shown on the page (the owner's choice); it is in the admin list and goes out by email. No screenshots, no white card, no sky or hill (all rejected).
+0. **Opening**: no preloader words. Plain yellow for the moment it takes to load, then the giant crow bursts up from below and the headline shoots out of its beak, all in about 1.5 s. Rejected: the black screen with one eye, and big words before the crow.
+1. **Hero**: yellow. On scroll the giant crow leans back and ducks straight down out of the page, then pops up small on the next heading. The big crow never crosses words (the owner rejected the flight). The crow opens its beak and the 3D headline flies out letter by letter. Letters lean to the pointer, jump when typed on the keyboard, and shake while Space is held. The crow watches the pointer, and the email field while someone uses it. The field is made like the crow: black with yellow writing. The logo sits centred above the headline. After reserving, the code is not shown on the page (the owner's choice); it is in the admin list and goes out by email. No screenshots, no white card, no sky or hill (all rejected).
 2. **All this in one app** (`.more`): the yellow melts into white as you scroll, the giant crow takes off and lands small on the heading. 16 features in four named groups, each with its own icon and one line.
 3. **Your voice stays home**: small, even, pale blue and white tiles, the crow asleep on the letters, one line.
 4. **The wires** (`.wall`): no big heading. A counter with the real number of people who left a comment (black tiles, yellow rolling digits, "people said Caw") and a yellow plus tile that leads to the comment form, with plenty of air around it, then only the comments (the owner's choice). Small flat crows in the friends' colours ride up and down on three wavy, moving wires from left to right. The ones with a real comment carry a small bubble of their own colour with the name in it; quiet ones fill the gaps. Pointing or tapping stops them, no buttons. Comments go up at once and can be hidden on the admin page. Never made-up ones. The form opens in a yellow dialog right after someone reserves a copy, and asks only for name and comment. The plus opens the same dialog with an email field added.
