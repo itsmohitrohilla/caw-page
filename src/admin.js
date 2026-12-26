@@ -1,4 +1,4 @@
-// The private list of early access emails at /admin/<ADMIN_KEY>. Any other address looks like a page that does not exist.
+// The private lists of early access emails and comments at /admin/<ADMIN_KEY>. Any other address looks like a page that does not exist.
 const WEEK = 7 * 24 * 60 * 60;
 const text = new TextEncoder();
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -48,30 +48,53 @@ const signIn = (error, status) => page(`<main class="door">
   </form>
 </main>`, { status });
 
-const list = (rows) => page(`<header>
+const iso = (value) => new Date(value).toISOString();
+const stamp = (value) => {
+  const when = iso(value);
+  return `<time datetime="${when}">${when.slice(0, 10)}</time>`;
+};
+
+/** "Chrome on Mac" from the long line a browser sends. The CSV keeps the long line. */
+const device = (agent) => {
+  if (!agent) return '';
+  const find = (names) => names.find(([, sign]) => agent.includes(sign))?.[0] ?? 'Other';
+  const browser = find([['Edge', 'Edg'], ['Opera', 'OPR'], ['Samsung Internet', 'SamsungBrowser'], ['Firefox', 'Firefox'], ['Firefox', 'FxiOS'], ['Chrome', 'CriOS'], ['Chrome', 'Chrome'], ['Safari', 'Safari']]);
+  const system = find([['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Android', 'Android'], ['Mac', 'Macintosh'], ['Windows', 'Windows'], ['Linux', 'Linux']]);
+  return `${browser} on ${system}`;
+};
+const ABOUT = ['Place', 'Device', 'Language', 'Came from'];
+const aboutCells = (item) => [
+  [item.place, item.timezone], [device(item.device)], [item.language?.split(',')[0]], [item.source],
+].map((lines, i) => `<td class="find-me about"><span class="only-small">${ABOUT[i]}: </span>${lines.filter(Boolean).map(escape).join('<br>') || 'Not known'}</td>`).join('');
+const ABOUT_CSV = ['place', 'time zone', 'device', 'language', 'came from'];
+const aboutLine = (item) => [item.place, item.timezone, item.device, item.language, item.source].map((value) => value ?? '');
+
+/** One of the two lists: its rows, with totals, search, Copy emails and a CSV of everything. */
+const list = ({ title, view, rows, head, row, search, empty }) => page(`<header>
   <img src="/caw.svg" alt="Caw" width="126" height="44">
+  <nav aria-label="Lists">
+    <a href="?"${view ? '' : ' aria-current="page"'}>Early access</a>
+    <a href="?comments"${view ? ' aria-current="page"' : ''}>Comments</a>
+  </nav>
   <form method="post"><button class="quiet" name="leave" value="1">Sign out</button></form>
 </header>
 <main>
-  <h1>Early access</h1>
+  <h1>${title}</h1>
   <dl>
-    <div><dt>Everyone</dt><dd>${rows.length}</dd></div>
+    <div><dt>All</dt><dd>${rows.length}</dd></div>
     <div><dt>Last 7 days</dt><dd data-days="7"></dd></div>
     <div><dt>Today</dt><dd data-days="1"></dd></div>
   </dl>
   ${rows.length ? `<div class="tools">
-    <label class="find"><span>Search</span><input type="search" placeholder="Search emails and codes" autocomplete="off"></label>
+    <label class="find"><span>Search</span><input type="search" placeholder="${search}" autocomplete="off"></label>
     <button type="button" class="copy">Copy emails</button>
-    <a href="?csv" download="caw-early-access.csv">Download CSV</a>
+    <a href="?${view ? 'comments&amp;' : ''}csv" download>Download CSV</a>
   </div>
-  <table>
-    <thead><tr><th>Email</th><th>Code</th><th>Joined</th></tr></thead>
-    <tbody>${rows.map(({ email, code, created_at }) => {
-      const when = new Date(created_at).toISOString();
-      return `<tr><td>${escape(email)}</td><td>${escape(code)}</td><td><time datetime="${when}">${when.slice(0, 10)}</time></td></tr>`;
-    }).join('')}</tbody>
+  <table class="${view}">
+    <thead><tr>${head.map((name) => `<th>${name}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((item) => `<tr>${row(item)}</tr>`).join('')}</tbody>
   </table>
-  <p class="none" hidden>No email matches that.</p>` : '<p class="none">Nobody yet. The first email will show up here.</p>'}
+  <p class="none" hidden>Nothing matches that.</p>` : `<p class="none">${empty}</p>`}
 </main>`, { script: `
 const rows = [...document.querySelectorAll('tbody tr')];
 const midnight = new Date().setHours(0, 0, 0, 0);
@@ -85,20 +108,48 @@ const search = document.querySelector('[type=search]');
 const copy = document.querySelector('.copy');
 search?.addEventListener('input', () => {
   const wanted = search.value.trim().toLowerCase();
-  for (const row of rows) row.hidden = !(row.cells[0].textContent + ' ' + row.cells[1].textContent.toLowerCase()).includes(wanted);
+  for (const row of rows) row.hidden = ![...row.querySelectorAll('.find-me')].some((cell) => cell.textContent.toLowerCase().includes(wanted));
   document.querySelector('.none').hidden = rows.some((row) => !row.hidden);
 });
 copy?.addEventListener('click', async () => {
-  const shown = rows.filter((row) => !row.hidden).map((row) => row.cells[0].textContent);
-  try { await navigator.clipboard.writeText(shown.join('\\n')); copy.textContent = 'Copied ' + shown.length; } catch { copy.textContent = 'Copy failed'; }
+  const shown = new Set(rows.filter((row) => !row.hidden).map((row) => row.querySelector('.email').textContent));
+  try { await navigator.clipboard.writeText([...shown].join('\\n')); copy.textContent = 'Copied ' + shown.size; } catch { copy.textContent = 'Copy failed'; }
   setTimeout(() => { copy.textContent = 'Copy emails'; }, 1800);
 });` });
+
+const peopleList = (rows) => list({
+  title: 'Early access', view: '', rows,
+  head: ['Email', 'Code', 'Joined', ...ABOUT],
+  row: (item) => `<td class="find-me email">${escape(item.email)}</td><td class="find-me">${escape(item.code)}</td><td>${stamp(item.created_at)}</td>${aboutCells(item)}`,
+  search: 'Search anything',
+  empty: 'Nobody yet. The first email will show up here.',
+});
+
+const commentList = (rows) => list({
+  title: 'Comments', view: 'comments', rows,
+  head: ['Name', 'Comment', 'Email', 'Early access', 'Sent', ...ABOUT, 'On the wall'],
+  row: ({ id, name, email, comment, shown, reserved, created_at, ...item }) => `<td class="find-me">${escape(name)}</td>
+    <td class="find-me">${escape(comment)}</td><td class="find-me email">${escape(email)}</td>
+    <td><span class="only-small">Early access: </span>${reserved ? 'Reserved' : 'Not yet'}</td><td>${stamp(created_at)}</td>${aboutCells(item)}
+    <td><form method="post" action="?comments"><input type="hidden" name="id" value="${escape(id)}">
+      <button name="show" value="${shown ? 0 : 1}"${shown ? ' class="quiet"' : ''} aria-label="${shown ? 'Hide' : 'Show'} the comment from ${escape(name)}">${shown ? 'Hide' : 'Show'}</button></form></td>`,
+  search: 'Search anything',
+  empty: 'No comments yet. They go straight onto the wall, and you can hide any of them here.',
+});
 
 // A cell that starts with = + - or @ would run as a formula in Excel.
 const cell = (value) => `"${String(value).replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
 
+const csv = (name, head, lines) => new Response([head.join(','), ...lines.map((line) => line.map(cell).join(',')), ''].join('\r\n'), {
+  headers: { ...HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}.csv"` },
+});
+const failed = (error) => {
+  console.error('admin failed', error);
+  return page('<main class="door"><h1>That did not work.</h1><p>The database did not answer. Reload to try again.</p></main>', { status: 500 });
+};
+
 export async function admin(request, env, sql) {
-  const { pathname, search } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   const { ADMIN_KEY, ADMIN_USER, ADMIN_PASSWORD } = env;
   if (!ADMIN_KEY || !ADMIN_USER || !ADMIN_PASSWORD || !(await same(env, pathname, `/admin/${ADMIN_KEY}`))) {
     return new Response('Not found', { status: 404 });
@@ -108,32 +159,45 @@ export async function admin(request, env, sql) {
     headers: { ...HEADERS, Location: pathname, 'Set-Cookie': `caw_admin=${value}; Path=/admin; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict` },
   });
 
+  const [until, signature] = (request.headers.get('cookie')?.match(/(?:^|; )caw_admin=([^;]+)/)?.[1] ?? '').split('.');
+  const signedIn = until > Date.now() / 1000 && await same(env, signature, await sign(env, `pass ${until}`));
+
   if (request.method === 'POST') {
     const form = await request.formData().catch(() => new FormData());
     if (form.get('leave')) return cookie('', 0);
+    if (form.has('show')) {
+      if (!signedIn) return signIn('Sign in again to do that.', 401);
+      const id = String(form.get('id'));
+      if (!/^[0-9a-f-]{36}$/.test(id)) return new Response('Bad request', { status: 400, headers: HEADERS });
+      try {
+        await sql`update caw_comments set shown = ${form.get('show') === '1'} where id = ${id}`;
+      } catch (error) { return failed(error); }
+      return new Response(null, { status: 303, headers: { ...HEADERS, Location: `${pathname}?comments` } });
+    }
     const { success } = await env.LIMIT.limit({ key: `admin ${request.headers.get('cf-connecting-ip') ?? 'local'}` });
     if (!success) return signIn('Too many tries. Wait a minute, then try again.', 429);
     const known = await same(env, form.get('user'), ADMIN_USER);
     if (!(await same(env, form.get('password'), ADMIN_PASSWORD)) || !known) return signIn('That username or password is not right.', 401);
-    const until = Math.floor(Date.now() / 1000) + WEEK;
-    return cookie(`${until}.${await sign(env, `pass ${until}`)}`, WEEK);
+    const end = Math.floor(Date.now() / 1000) + WEEK;
+    return cookie(`${end}.${await sign(env, `pass ${end}`)}`, WEEK);
   }
 
-  const [until, signature] = (request.headers.get('cookie')?.match(/(?:^|; )caw_admin=([^;]+)/)?.[1] ?? '').split('.');
-  if (!(until > Date.now() / 1000) || !(await same(env, signature, await sign(env, `pass ${until}`)))) return signIn('', 200);
+  if (!signedIn) return signIn('', 200);
 
-  let rows;
+  let people, comments;
   try {
-    rows = await sql`select email, code, created_at from caw_early_access order by created_at desc`;
-  } catch (error) {
-    console.error('admin list failed', error);
-    return page('<main class="door"><h1>The list did not load.</h1><p>The database did not answer. Reload to try again.</p></main>', { status: 500 });
+    [people, comments] = await Promise.all([
+      sql`select email, code, created_at, place, timezone, device, language, source from caw_early_access order by created_at desc`,
+      sql`select c.id, c.name, c.email, c.comment, c.shown, c.created_at, c.place, c.timezone, c.device, c.language, c.source, e.email is not null as reserved
+        from caw_comments c left join caw_early_access e on e.email = c.email order by c.created_at desc`,
+    ]);
+  } catch (error) { return failed(error); }
+
+  if (searchParams.has('comments')) {
+    if (!searchParams.has('csv')) return commentList(comments);
+    return csv('caw-comments', ['name', 'email', 'comment', 'sent', 'on the wall', 'early access', ...ABOUT_CSV], comments.map((item) => [
+      item.name, item.email, item.comment, iso(item.created_at), item.shown ? 'yes' : 'no', item.reserved ? 'yes' : 'no', ...aboutLine(item)]));
   }
-  if (search === '?csv') {
-    const lines = rows.map(({ email, code, created_at }) => `${cell(email)},${cell(code)},${cell(new Date(created_at).toISOString())}`);
-    return new Response(['email,code,joined', ...lines, ''].join('\r\n'), {
-      headers: { ...HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="caw-early-access.csv"' },
-    });
-  }
-  return list(rows);
+  if (searchParams.has('csv')) return csv('caw-early-access', ['email', 'code', 'joined', ...ABOUT_CSV], people.map((item) => [item.email, item.code, iso(item.created_at), ...aboutLine(item)]));
+  return peopleList(people);
 }

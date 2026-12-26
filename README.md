@@ -1,7 +1,7 @@
 # getcaw.com
 
 The early access page for Caw, the Mac app. HTML and CSS in `public/`, scripts in `src/`, plus one Cloudflare Worker
-(`src/worker.js`) that saves emails to Supabase and shows them on a private admin page.
+(`src/worker.js`) that saves emails and comments to Supabase and shows them on a private admin page.
 
 ## Run it
 
@@ -9,7 +9,7 @@ Put `SUPABASE_DB_URL`, `ADMIN_KEY`, `ADMIN_USER` and `ADMIN_PASSWORD` in `.env` 
 
 ```sh
 npm install
-npm run db     # creates or updates the caw_early_access table, safe to run again
+npm run db     # creates or updates the caw_ tables, safe to run again
 npm run dev    # http://localhost:8787
 npm test
 ```
@@ -20,9 +20,16 @@ They are in the Supabase table `caw_early_access`. See them, copy them or downlo
 signing in with `ADMIN_USER` and `ADMIN_PASSWORD`. Every other `/admin` address answers "Not found". Changing any of the
 three signs everybody out.
 
-Everyone who reserves gets their own code for 50% off (`CAW-XXXXX-XXXXX`), one per email, shown once on the page and always in
+Everyone who reserves gets their own code for 50% off (`CAW-XXXXX-XXXXX`), one per email. The page does not show it; it is in
 the admin list and CSV. Nothing sends emails or takes payment yet. When Caw is ready, load the CSV into the shop as discount
 codes with a limit of one use each, and email everybody their code.
+
+## The comments
+
+Once someone reserves a copy, a form opens and asks for a name and a comment; the plus on the wall opens it too, with an email field (table `caw_comments`), one an hour for each email and each connection (table `caw_limits`). Each one goes straight onto the wall. Under Comments
+on the admin page, Hide takes it down and Show puts it back. The page only ever gets the name and the
+comment: the 40 newest and up to 40 random others. The admin list and its CSV also have
+the email, the time, and whether that person reserved a copy.
 
 ## Put it live
 

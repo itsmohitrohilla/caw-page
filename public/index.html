@@ -40,9 +40,8 @@
           <input id="email-top" name="email" type="email" autocomplete="email" placeholder="Your email" required maxlength="254" aria-describedby="note-top">
           <button class="button" type="submit">Reserve my copy</button>
         </div>
-        <div class="row code" hidden><output></output><button class="button" type="button">Copy code</button></div>
         <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="join-note" id="note-top" role="status">You get your own half-price code, right away.</p>
+        <p class="join-note" id="note-top" role="status">We email your half-price code when Caw is ready.</p>
       </form>
     </div>
   </section>
@@ -95,6 +94,14 @@
     <a class="button" href="#main">Reserve my copy</a>
   </section>
 
+  <section class="wall" id="wall" aria-labelledby="wall-title">
+    <div class="tally">
+      <h2 class="hidden" id="wall-title">Comments</h2>
+      <button class="add" type="button" aria-label="Leave a comment" title="Leave a comment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
+    </div>
+    <div class="wall__lanes"></div>
+  </section>
+
 </main>
 
 <footer class="foot">
@@ -104,10 +111,29 @@
     <p>Productivity app for Mac. © 2026 Caw. <span>A product of <a href="https://tarkova.com" aria-label="Tarkova"><img src="/tarkova.svg" alt="" width="577" height="160"></a></span></p>
     <nav aria-label="Footer">
       <a href="#more">What it does</a>
+      <a href="#wall">Comments</a>
       <a href="#main">Reserve</a>
+      <a href="/privacy.html">Privacy</a>
     </nav>
   </div>
 </footer>
+
+<dialog class="talk" aria-labelledby="talk-title">
+  <h2 id="talk-title">Leave a comment.</h2>
+  <form class="say" action="/api/comments" method="post" novalidate>
+    <p class="talk__ask">What should Caw do for you first?</p>
+    <div class="say__box">
+      <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="note-say"></label>
+      <label>Name<input name="name" autocomplete="name" required maxlength="40" aria-describedby="note-say"></label>
+      <label>Comment<textarea name="comment" rows="5" required maxlength="200" aria-describedby="note-say"></textarea></label>
+      <button class="button" type="submit">Post comment</button>
+    </div>
+    <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <ul class="say__mine" hidden></ul>
+    <p class="join-note" id="note-say" role="status">Your name and comment go on the wall. Your email never does. <a class="whole" href="/privacy.html" target="_blank">What we save</a></p>
+  </form>
+  <button class="talk__close" type="button">Not now</button>
+</dialog>
 
 <canvas class="crow" aria-hidden="true"></canvas>
 <button class="poke" type="button" hidden aria-label="Make the crow caw"></button>

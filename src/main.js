@@ -25,6 +25,7 @@ function frame(now) {
   const field = document.activeElement?.matches('.join input') && document.activeElement.getBoundingClientRect();
   // The page's yellow melts into white between the hero and what comes after it.
   if (!calm) document.body.style.backgroundColor = `color-mix(in srgb, #fff ${100 * Math.min(1, Math.max(0, scrollY / innerHeight - 0.35) * 2)}%, #ffd628)`;
+  ride(dt);
   crow?.frame(dt, field ? { x: field.left + field.width / 2, y: field.top + 30 } : pointer);
   requestAnimationFrame(frame);
 }
@@ -60,13 +61,22 @@ Promise.race([Promise.all([bird, document.fonts.ready, Promise.race([wait(calm ?
   document.documentElement.classList.add('open');
 });
 
+/** Sends a form and gives back the answer, or throws words a person can read. */
+async function send(form, body) {
+  let response;
+  body.set('source', [document.referrer, location.search].filter(Boolean).join(' '));
+  try { response = await fetch(form.action, { method: 'POST', body }); } catch { throw new Error('No connection. Check your internet and try again.'); }
+  const answer = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(answer.error ?? 'Something went wrong. Please try again.');
+  return answer;
+}
+
 // ---- Early access.
 for (const form of document.querySelectorAll('.join')) {
   const { email } = form.elements;
   const button = form.querySelector('button');
   const note = form.querySelector('.join-note');
   const label = button.textContent;
-  const [entry, ticket] = form.querySelectorAll('.row');
   const say = (text, kind) => {
     note.textContent = text;
     note.className = `join-note ${kind}`;
@@ -84,33 +94,203 @@ for (const form of document.querySelectorAll('.join')) {
     button.textContent = 'Reserving';
     say('Reserving your copy.', '');
     try {
-      const response = await fetch(form.action, { method: 'POST', body });
-      if (!response.ok) {
-        const { error } = await response.json().catch(() => ({}));
-        throw new Error(error ?? 'Something went wrong. Please try again.');
-      }
-      const { code } = await response.json();
-      if (code) {
-        const copy = ticket.querySelector('button');
-        ticket.querySelector('output').textContent = code;
-        copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select it'; }
-          setTimeout(() => { copy.textContent = 'Copy code'; }, 1800);
-        });
-        entry.hidden = true;
-        ticket.hidden = false;
-        copy.focus({ preventScroll: true });
-        say('Reserved. This code is yours alone: 50% off, one use. We email you when Caw is ready.', 'good');
-      } else {
-        button.textContent = 'Reserved';
-        say('This email already has a code. We email you when Caw is ready.', 'good');
-      }
+      await send(form, body);
+      button.textContent = 'Reserved';
+      say('Reserved. We email you when Caw is ready.', 'good');
       caw();
+      await wait(calm ? 0 : 900); // the crow's caw is seen first
+      words.elements.email.value = email.value;
+      words.elements.email.parentNode.hidden = true;
+      if (!posted) $('#talk-title').textContent = 'Your copy is reserved.';
+      talk.showModal();
     } catch (error) {
       button.disabled = email.disabled = false;
       button.textContent = label;
-      say(error instanceof TypeError ? 'No connection. Check your internet and try again.' : error.message, 'bad');
+      say(error.message, 'bad');
       email.focus();
     }
   });
 }
+
+// ---- The comment wall.
+const lanes = $('.wall__lanes');
+let tone = 0;
+/** One crow for the wire. Without a comment it just sits there. */
+const perch = (said) => {
+  const item = document.createElement('li');
+  item.className = !said ? 'bubble quiet' : said.comment.length > 70 ? 'bubble long' : 'bubble';
+  item.dataset.tone = tone++ % 5;
+  item.innerHTML = '<svg aria-hidden="true"><use href="/icons.svg#crow"/></svg>';
+  if (!said) { item.setAttribute('aria-hidden', 'true'); return item; }
+  const words = document.createElement('p');
+  const who = document.createElement('strong');
+  who.textContent = said.name;
+  words.append(said.comment, who);
+  item.prepend(words);
+  return item;
+};
+const WIRES = 3;
+let wires = [];
+let near = false;
+function build(comments) {
+  tone = 0;
+  if (calm) {
+    const all = document.createElement('ul');
+    all.className = 'still';
+    all.append(...comments.map(perch));
+    lanes.replaceChildren(all);
+    return;
+  }
+  wires = Array.from({ length: WIRES }, (_, i) => {
+    const el = document.createElement('ul');
+    el.className = 'wire';
+    const talking = comments.filter((_, n) => n % WIRES === i);
+    // Quiet crows keep a wire with few comments full.
+    const quiet = Math.ceil(Math.max(0, 9 - talking.length * 2) / (talking.length || 1));
+    for (const said of talking.length ? talking : [null]) {
+      if (said) el.append(perch(said));
+      for (let q = 0; q < quiet; q++) el.append(perch());
+    }
+    const birds = [...el.children];
+    el.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true"><path/></svg>');
+    return { el, birds, path: el.querySelector('path'), speed: 17 + i * 4, time: i * 2.1 };
+  });
+  lanes.replaceChildren(...wires.map(({ el }) => el));
+  string();
+}
+/** Spreads the crows along each wire. A wire is longer than the screen, so a crow leaves before it comes round again. */
+function string() {
+  for (const wire of wires) {
+    const boxes = wire.birds.map((bird) => [bird.offsetWidth, bird.offsetHeight]);
+    wire.widest = Math.max(...boxes.map(([w]) => w));
+    wire.high = Math.min(44, Math.max(16, innerWidth * 0.032));
+    wire.waves = 0.7 + innerWidth / 1500;
+    // The newest comment starts out in view.
+    wire.shift ??= wire.widest + innerWidth * (0.12 + 0.2 * wires.indexOf(wire));
+    const taken = boxes.reduce((sum, [w]) => sum + w, 0);
+    wire.length = Math.max(taken + boxes.length * 30, innerWidth + wire.widest);
+    const gap = (wire.length - taken) / boxes.length;
+    let at = 0;
+    wire.spots = boxes.map(([w, h]) => { const spot = { at, h }; at += w + gap; return spot; });
+    wire.top = Math.max(...boxes.map(([, h]) => h));
+    wire.el.style.height = `${wire.top + wire.high * 2 + 8}px`;
+    wire.path.parentNode.style.top = `${wire.top + wire.high}px`;
+  }
+}
+/** Sends waves along the wires, with the crows riding up and down on them. Pointing at them or a tap holds the crows, the wires keep swaying. */
+function ride(dt) {
+  if (!near) return;
+  const held = lanes.matches(':hover, .paused');
+  for (const wire of wires) {
+    if (!held) wire.shift += wire.speed * dt;
+    wire.time += dt;
+    const turn = (x) => (x / innerWidth) * wire.waves * 2 * Math.PI + wire.time * 0.25;
+    let line = '';
+    for (let x = -24; x < innerWidth + 48; x += 24) line += `${line ? 'L' : 'M'}${x} ${(wire.high * Math.sin(turn(x))).toFixed(1)}`;
+    wire.path.setAttribute('d', line);
+    wire.birds.forEach((bird, i) => {
+      const { at, h } = wire.spots[i];
+      const x = ((at + wire.shift) % wire.length) - wire.widest;
+      const at24 = turn(x + 24);
+      bird.style.transform = `translate(${x}px, ${wire.top - h + wire.high * (1 + Math.sin(at24))}px) rotate(${4.5 * Math.cos(at24)}deg)`;
+    });
+  }
+}
+addEventListener('resize', string);
+lanes.addEventListener('click', () => lanes.classList.toggle('paused'));
+async function load(cache) {
+  let comments = [];
+  let total = 0;
+  try {
+    const response = await fetch('/api/comments', { cache });
+    if (!response.ok) throw new Error(response.status);
+    ({ total, comments } = await response.json());
+  } catch (error) { console.warn('The comments did not load, only quiet crows today.', error); }
+  build(comments);
+  tally(total);
+}
+/** The counter over the wires: black tiles whose yellow digits roll up to how many people left a comment. */
+function tally(total) {
+  const title = $('#wall-title');
+  if (!total) { title.className = 'hidden'; title.textContent = 'Comments'; return; }
+  const number = total.toLocaleString('en');
+  const tiles = document.createElement('span');
+  const spoken = document.createElement('span');
+  tiles.className = 'count__tiles';
+  tiles.setAttribute('aria-hidden', 'true');
+  spoken.className = 'hidden';
+  spoken.textContent = number;
+  tiles.append(...[...number].map((digit, i) => {
+    if (digit === ',') return digit;
+    const tile = document.createElement('b');
+    const strip = document.createElement('span');
+    strip.textContent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].join('\n');
+    strip.style.setProperty('--digit', digit);
+    strip.style.transitionDelay = `${i * 0.12}s`;
+    tile.append(strip);
+    return tile;
+  }));
+  title.classList.replace('hidden', 'count') || title.classList.add('count');
+  title.replaceChildren(spoken, tiles, total === 1 ? ' person said Caw' : ' people said Caw');
+  // Watching it afresh rolls the digits even when it is already on screen.
+  counter.unobserve(title);
+  counter.observe(title);
+}
+const counter = new IntersectionObserver(([title]) => {
+  if (title.isIntersecting && title.target.matches('.count')) title.target.classList.add('seen');
+});
+// They load just before the wall comes into view, and rest while it is out of sight.
+new IntersectionObserver(([wall]) => {
+  if (wall.isIntersecting && !lanes.firstChild) load('default');
+  near = wall.isIntersecting;
+}, { rootMargin: '60% 0px' }).observe($('.wall'));
+
+// ---- The comment form, which opens once a copy is reserved.
+const talk = $('.talk');
+const words = $('.say');
+const leave = talk.querySelector('.talk__close');
+let posted = false;
+$('.add').addEventListener('click', () => talk.showModal());
+leave.addEventListener('click', () => {
+  talk.close();
+  if (posted) $('.wall').scrollIntoView();
+});
+words.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { email, name, comment } = words.elements;
+  const fields = [email, name, comment];
+  const button = words.querySelector('button');
+  const note = words.querySelector('.join-note');
+  const say = (text, kind) => { note.textContent = text; note.className = `join-note ${kind}`; };
+  const wrong = fields.find((field) => !field.value.trim() || !field.checkValidity());
+  for (const field of fields) field.setAttribute('aria-invalid', field === wrong);
+  if (wrong) {
+    say({ email: 'That email looks off. Try it like you@example.com.', name: 'Add your name.', comment: 'Write your comment first.' }[wrong.name], 'bad');
+    wrong.focus();
+    return;
+  }
+  const body = new FormData(words);
+  for (const el of [...fields, button]) el.disabled = true;
+  button.textContent = 'Posting';
+  say('Posting your comment.', '');
+  try {
+    await send(words, body);
+    const mine = words.querySelector('.say__mine');
+    mine.append(perch({ name: name.value.trim(), comment: comment.value.trim() }));
+    mine.lastChild.dataset.tone = 4; // black: a yellow one would vanish on the yellow dialog
+    mine.hidden = false;
+    words.querySelector('.say__box').hidden = words.querySelector('.talk__ask').hidden = true;
+    $('#talk-title').textContent = 'Thank you.';
+    say('Your comment is on the wall.', 'good');
+    posted = true;
+    leave.textContent = 'See it on the wall';
+    leave.focus();
+    load('reload');
+    caw();
+  } catch (error) {
+    for (const el of [...fields, button]) el.disabled = false;
+    button.textContent = 'Post comment';
+    say(error.message, 'bad');
+    button.focus();
+  }
+});

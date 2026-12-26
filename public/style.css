@@ -9,6 +9,10 @@
   --ink: #22252a;
   --ink2: #43506a;
   --night: #060607;
+  --night2: #1f1f22;
+  --violet: #8a4dff;
+  --sky: #3fb4ff;
+  --pink: #ff6fb5;
   --white: #ffffff;
   --bad: #a3171c;
   --display: Fredoka, ui-rounded, system-ui, sans-serif;
@@ -18,13 +22,14 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: clip; overscroll-behavior-y: none; background: var(--yolk); -webkit-text-size-adjust: 100%; }
+/* Past a 1920 by 1080 window everything grows along, so nothing looks lost on a big monitor. */
+html { font-size: max(100%, min(.8333vw, 1.4815vh)); scroll-behavior: smooth; overflow-x: clip; overscroll-behavior-y: none; background: var(--yolk); -webkit-text-size-adjust: 100%; }
 body { margin: 0; overflow-x: clip; background: var(--white); color: var(--ink); font: 400 1.125rem/1.5 var(--body); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p { margin: 0; }
 h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -.02em; line-height: .96; text-wrap: balance; overflow-wrap: break-word; }
 a { color: inherit; }
 button, summary { cursor: pointer; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 img { display: block; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -55,7 +60,7 @@ img { display: block; }
 @keyframes title-last { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; } }
 @keyframes loader-out { to { opacity: 0; visibility: hidden; } }
 
-.brand { position: absolute; z-index: 3; left: var(--gutter); top: 1.25rem; display: inline-flex; align-items: center; min-height: 44px; }
+.brand { position: absolute; z-index: 3; left: 50%; top: 1.25rem; translate: -50% 0; display: inline-flex; align-items: center; min-height: 44px; }
 .hero { position: relative; height: 100vh; height: 100svh; min-height: 36rem; background: var(--yolk); }
 /* Live, the yellow is the whole page's and melts into white on the way down (src/main.js), so there is no edge between the parts. */
 .live :is(.hero, .more) { background: none; }
@@ -76,8 +81,6 @@ h1 { position: absolute; left: 0; right: 0; top: clamp(5.5rem, 12.5vh, 8rem); fo
 /* The field is made like the crow: one black shape, yellow writing. */
 .row { display: flex; gap: .5rem; padding: .5rem; border-radius: 26px; background: var(--night); color: var(--yolk); }
 .row:has(input:focus) { outline: 3px solid var(--night); outline-offset: 4px; }
-.row[hidden] { display: none; }
-.code output { flex: 1; align-self: center; padding-left: 1.25rem; font: 600 clamp(1.125rem, 5vw, 1.75rem)/1 var(--display); letter-spacing: .02em; white-space: nowrap; user-select: all; }
 .row input { flex: 1; min-width: 0; height: 3.75rem; padding: 0 .5rem 0 1.25rem; border: 0; border-radius: 18px; background: transparent; caret-color: var(--yolk); font: 500 clamp(1.125rem, 1.5vw, 1.375rem)/1 var(--display); }
 .row input::placeholder { color: var(--yolk); opacity: .78; }
 .row input:focus { outline: none; } /* the ring is drawn round the whole field */
@@ -86,7 +89,8 @@ h1 { position: absolute; left: 0; right: 0; top: clamp(5.5rem, 12.5vh, 8rem); fo
 .row .button:hover { background: var(--white); }
 .row .button:focus-visible { outline-color: var(--white); outline-offset: -6px; }
 .row :disabled { opacity: .65; cursor: not-allowed; }
-.join-note { min-height: 1.5em; margin-top: .85rem; font-size: 1.0625rem; font-weight: 500; }
+.whole { white-space: nowrap; }
+.join-note { text-wrap: balance; min-height: 1.5em; margin-top: .85rem; font-size: 1.0625rem; font-weight: 500; }
 .join-note.bad { color: var(--bad); font-weight: 700; }
 .join-note.good { font-weight: 700; }
 .trap { position: absolute; left: -999rem; }
@@ -108,21 +112,88 @@ h1 { position: absolute; left: 0; right: 0; top: clamp(5.5rem, 12.5vh, 8rem); fo
 .paper [data-crow] { position: absolute; left: 47%; top: .13em; width: 0; height: 0; }
 .paper__line { max-width: 26em; margin: clamp(1.75rem, 4vh, 2.5rem) 0; font-size: clamp(1.125rem, 1.6vw, 1.4rem); font-weight: 500; text-wrap: balance; }
 
+/* The wall: birds on wires. They ride along to the right (src/main.js); the ones with something to say carry a small bubble. */
+/* Over the live crow (10) and its button (11), so it flies behind the comments. */
+.wall { position: relative; z-index: 12; padding-block: clamp(5rem, 14vh, 9rem) clamp(2rem, 5vh, 4rem); background: var(--white); }
+.tally { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem .9rem; padding-inline: var(--gutter); font-size: clamp(1.5rem, 3vw, 2.5rem); }
+.count { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .9rem; font-size: inherit; line-height: 1.1; }
+.count__tiles { display: inline-flex; align-items: end; gap: .12em; font-size: 1.45em; line-height: 1.35em; }
+.count b { width: 1.12em; height: 1.35em; border-radius: .32em; overflow: clip; background: var(--night); color: var(--yolk); font-weight: 600; letter-spacing: 0; text-align: center; }
+.count b span { display: block; white-space: pre-line; transition: transform 1.5s var(--ease); }
+.count.seen b span { transform: translateY(calc(var(--digit) * -1.35em)); }
+.add { display: grid; place-items: center; width: max(44px, 1.96em); height: max(44px, 1.96em); padding: 0; border: 0; border-radius: .47em; background: var(--yolk); color: var(--night); transition: transform 160ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease); }
+.add svg { width: 58%; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.add:hover { background: var(--night); color: var(--yolk); }
+.add:active { transform: scale(.94); }
+.wall__lanes { min-height: 20rem; padding-top: clamp(4rem, 11vh, 7rem); overflow: clip; }
+.wire { position: relative; margin: 0; padding: 0; }
+.wire + .wire { margin-top: clamp(.5rem, 2vh, 1.25rem); }
+.wire > svg { position: absolute; left: 0; width: 100%; height: 1px; overflow: visible; }
+.wire path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.wire .bubble { position: absolute; left: 0; top: 0; transform-origin: 24px 100%; will-change: transform; }
+.still { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 1.5rem; margin: 0; padding: 0 var(--gutter); }
+.bubble { --crow: var(--night); --said: var(--yolk); flex: none; width: max-content; max-width: min(18rem, 76vw); font-size: 1rem; list-style: none; text-align: left; }
+.bubble[data-tone="0"] { --crow: var(--violet); --said: var(--white); }
+.bubble[data-tone="1"] { --crow: var(--yolk); --said: var(--ink); }
+.bubble[data-tone="2"] { --crow: var(--sky); --said: var(--ink); }
+.bubble[data-tone="3"] { --crow: var(--pink); --said: var(--ink); }
+.bubble p { position: relative; min-width: 6.5rem; margin-bottom: .55rem; padding: .7rem 1.05rem .75rem; border-radius: 20px; background: var(--crow); color: var(--said); font: 500 1.125rem/1.25 var(--display); overflow-wrap: anywhere; text-wrap: pretty; }
+.bubble p::after { content: ""; position: absolute; left: 3.6rem; top: calc(100% - 1px); width: 20px; height: 15px; background: inherit; clip-path: path("M0 0H20C19 7 12 14 1 15C5 10 5 5 0 0Z"); }
+.bubble.long { max-width: min(25rem, 84vw); }
+.bubble strong { display: block; margin-top: .4rem; font: 600 .9375rem/1.25 var(--body); }
+.bubble strong::before { content: ""; display: inline-block; width: .85em; height: 2px; margin-right: .45em; border-radius: 1px; background: currentColor; vertical-align: .28em; }
+.bubble svg { display: block; width: 3.75rem; height: auto; aspect-ratio: 980 / 913; margin-bottom: -2px; transform-origin: 40% 100%; animation: bob 2s ease-in-out infinite alternate; }
+.bubble:nth-child(2n) svg { animation-duration: 2.5s; }
+.bubble:nth-child(3n) svg { animation-duration: 3s; }
+.bubble.quiet svg { width: 2.9rem; }
+@keyframes bob { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+.wall__lanes:hover .bubble svg, .paused .bubble svg { animation-play-state: paused; }
+/* Opens once a copy is reserved, asking name and comment, or from the plus on the wall, asking the email too. */
+.talk { width: min(48rem, 100% - 2rem); max-height: calc(100dvh - 2rem); padding: clamp(1.25rem, 4vw, 2rem); border: 0; border-radius: 34px; background: var(--yolk); color: var(--ink); text-align: center; }
+.talk::backdrop { background: rgb(6 6 7 / .72); }
+.talk[open] { animation: rise .45s var(--ease); }
+.talk h2 { font-size: clamp(2rem, 7vw, 3.75rem); }
+.talk__ask { margin: 1rem 0 1.1rem; font: 600 clamp(1.25rem, 4vw, 1.625rem)/1.2 var(--display); }
+.talk__close { min-height: 44px; margin-top: .25rem; padding: 0 1.25rem; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.say__box { display: grid; gap: .5rem; padding: .5rem; border-radius: 26px; background: var(--night); color: var(--yolk); text-align: left; }
+.say__box[hidden], .say label[hidden] { display: none; }
+@media (min-width: 600px) {
+  .say__box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .say__box > :is(button, :has(textarea)), .say label[hidden] + label { grid-column: 1 / -1; }
+}
+.say label { display: grid; padding: .7rem 1.1rem .3rem; border-radius: 18px; background: var(--night2); font-size: 1rem; font-weight: 500; cursor: text; }
+.say label:focus-within { outline: 3px solid var(--yolk); outline-offset: -3px; }
+.say label:has([aria-invalid="true"]) { outline: 3px solid var(--white); outline-offset: -3px; }
+.say :is(input, textarea) { width: 100%; min-height: 2.75rem; padding: .35rem 0; border: 0; outline: none; background: transparent; caret-color: var(--yolk); font: 500 clamp(1.25rem, 3vw, 1.5rem)/1.3 var(--display); resize: none; }
+.say textarea { min-height: clamp(8.5rem, 24vh, 13rem); }
+.say input:-webkit-autofill { -webkit-text-fill-color: var(--yolk); box-shadow: inset 0 0 0 4rem var(--night2); }
+.say .button { min-height: 3.75rem; border-radius: 18px; box-shadow: none; font: 600 1.25rem/1 var(--display); }
+.say .button:hover { background: var(--white); }
+.say .button:focus-visible { outline-color: var(--night); outline-offset: -6px; }
+.say :disabled { opacity: .65; cursor: not-allowed; }
+.say__mine { display: grid; justify-items: center; margin: 1.5rem 0 0; padding: 0; }
+.say__mine[hidden] { display: none; }
+
 .foot { position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 1.5rem clamp(2rem, 6vw, 6rem); min-height: min(92vh, 52rem); padding: clamp(4rem, 8vw, 6rem) var(--gutter) 1.5rem; background: var(--white); }
 .foot__logo { width: clamp(8rem, 12vw, 11rem); height: auto; }
 .foot__end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 2rem; color: var(--ink2); font-size: .875rem; }
 .foot__end span { white-space: nowrap; }
 .foot__end p a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .15rem; vertical-align: middle; }
 .foot__end img { width: 4.75rem; height: auto; }
-.foot nav { display: flex; gap: 1.5rem; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.plain { max-width: 42rem; margin-inline: auto; padding: 1.25rem var(--gutter) 5rem; }
+.plain .brand { position: static; translate: none; }
+.plain h1 { position: static; margin: 3rem 0 1.5rem; font-size: clamp(2.6rem, 8vw, 4.5rem); text-align: left; }
+.plain h2 { margin: 2.5rem 0 .6rem; font-size: 1.5rem; line-height: 1.15; }
+.plain ul { margin: 0; padding-left: 1.2rem; }
 .foot nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 500; text-decoration: none; }
 .foot nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.yard { min-height: 24rem; }
+.yard { min-height: clamp(17rem, 45vw, 24rem); }
 
 canvas.crow { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .poke { position: fixed; z-index: 11; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; padding: 0; border: 0; border-radius: 50%; background: none; }
 
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+@media (max-width: 860px) and (min-height: 501px), (max-aspect-ratio: 1/1) {
   .hero { min-height: 42rem; }
   h1 { top: 4.75rem; font-size: min(17vw, 11.5vh); line-height: 1.02; }
   h1 span { display: block; }
@@ -137,14 +208,30 @@ canvas.crow { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%;
   .more dt { gap: .55rem; font-size: 1.125rem; }
   .more dt svg { width: 2.25rem; height: 2.25rem; }
   .more dd { font-size: 1rem; line-height: 1.4; }
-  .foot { grid-template-columns: minmax(0, 1fr); }
+  .foot { grid-template-columns: minmax(0, 1fr); min-height: 0; }
 }
 @media (max-width: 480px) {
   .paper { min-height: 40rem; padding-top: 13rem; }
   .row .button { height: 3.375rem; padding-inline: 1rem; font-size: 1.0625rem; }
   .row input { height: 3.375rem; padding: 0 .25rem 0 .9rem; }
 }
+/* A phone held sideways: the wide layout, made low. */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .hero { min-height: 23rem; }
+  .brand { top: .75rem; }
+  h1 { top: 3.75rem; font-size: min(11vw, 22vh); }
+  .pitch { bottom: 1rem; width: min(27rem, 52vw); }
+  .sub { font-size: 1rem; }
+  .sub strong { margin-bottom: .25rem; font-size: 1.375rem; }
+  .join { margin-top: .75rem; }
+  .row :is(input, .button) { height: 3rem; }
+  .join-note { margin-top: .5rem; font-size: 1rem; }
+  .talk h2 { font-size: 1.75rem; }
+  .talk__ask { margin: .4rem 0 .7rem; font-size: 1.125rem; }
+  .say textarea { height: 5rem; min-height: 0; }
+}
 @media (max-width: 359px) {
+  .foot nav { display: grid; grid-template-columns: auto auto; justify-content: start; }
   .row { flex-direction: column; }
   .row input { flex: none; }
 }

@@ -36,7 +36,7 @@ export async function createStage(canvas, poke, calm) {
   addEventListener('resize', size);
 
   // size: crow height in px. turn: 0 is the logo's side view. foot: where in the element its feet go.
-  const wide = () => vw > 860 && vw > vh;
+  const wide = () => vw > vh && (vw > 860 || vh <= 500); // as in style.css
   const small = () => Math.min(vw, vh * 1.1);
   const stops = [
     { name: 'hero', pose: 'call', turn: -0.32, size: () => (wide() ? Math.min(vh * 0.93, (pitch.offsetLeft - vw * 0.22 - 24) / 0.6) : Math.min((pitch.offsetParent.offsetHeight - pitch.offsetTop - pitch.offsetHeight) * 1.3, vw * 1.02)), drop: 0.32 },
