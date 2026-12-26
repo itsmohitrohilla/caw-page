@@ -41,13 +41,10 @@ export function createLetters(title, calm) {
   function measure() {
     em = parseFloat(getComputedStyle(title).fontSize);
     const from = title.getBoundingClientRect();
-    // Where the h1 is laid out, whatever animation moves it now.
-    let left = 0, top = 0;
-    for (let el = title; el; el = el.offsetParent) { left += el.offsetLeft; top += el.offsetTop; }
     for (const one of letters) {
       const box = one.range.getBoundingClientRect();
-      one.x = left + box.left - from.left + one.middle.x * em;
-      one.y = top + box.top - from.top + box.height * font.baseline - one.middle.y * em;
+      one.x = box.left + one.middle.x * em;
+      one.y = box.top - from.top + box.height * font.baseline - one.middle.y * em;
     }
   }
   measure();
@@ -61,7 +58,7 @@ export function createLetters(title, calm) {
     speak(from) {
       letters.forEach((one, i) => {
         one.side = from.x + innerWidth / 2 - one.x;
-        one.up = from.y - innerHeight / 2 + one.y - scrollY;
+        one.up = from.y - innerHeight / 2 + title.getBoundingClientRect().top + one.y;
         one.far = Math.hypot(one.side, one.up);
         one.roll = (i % 2 ? 1 : -1) * 0.9;
         one.wait = i * 0.035;
@@ -76,7 +73,8 @@ export function createLetters(title, calm) {
     type(key) { for (const one of letters) if (one.letter.toLowerCase() === key.toLowerCase()) hop(one, 0, 1); },
     /** Returns whether any of them can be seen. */
     frame(dt, pointer, vw, vh) {
-      const seen = letters.at(-1).y - scrollY > -em * 2;
+      const top = title.getBoundingClientRect().top, line = top + letters.at(-1).y;
+      const seen = line > -em * 2 && line < vh + em * 2;
       object.visible = seen;
       if (!seen) return false;
       time += dt;
@@ -99,7 +97,7 @@ export function createLetters(title, calm) {
           one.roll += one.spin * t;
         }
         // Near the pointer a letter turns to face it and swells a little.
-        const y = one.y - scrollY;
+        const y = top + one.y;
         const dx = pointer.x - one.x, dy = pointer.y - y;
         const near = calm || !pointer.mouse ? 0 : Math.exp(-(dx * dx + dy * dy) / (em * em * 2.2));
         const ease = 1 - Math.exp(-dt * 9);

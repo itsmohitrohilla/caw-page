@@ -1,3 +1,4 @@
+import { createFilm } from './film.js';
 import { playCaw } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -7,7 +8,20 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let crow;
 let pointer = { x: innerWidth * 0.75, y: innerHeight * 0.3 };
 
-if (!calm) document.documentElement.classList.add('live');
+if (!calm) document.documentElement.classList.add('live', 'filming', 'locked');
+
+// ---- The film before the page. Whoever wants less motion starts on the page.
+const hero = $('.hero');
+const film = calm ? null : createFilm($('.film'), $('#main'));
+function skip() {
+  film?.skip();
+  document.documentElement.classList.remove('filming');
+  scrollTo({ top: $('#main').offsetTop, behavior: 'instant' });
+  $('.brand').focus({ preventScroll: true });
+}
+for (const link of document.querySelectorAll('.film__skip, .skip')) link.addEventListener('click', (event) => { event.preventDefault(); skip(); });
+// A link to a part of the page goes there, without the film.
+if (film && location.hash) { film.skip(); document.documentElement.classList.remove('filming', 'locked'); $(`[id="${CSS.escape(location.hash.slice(1))}"]`)?.scrollIntoView({ behavior: 'instant' }); }
 
 function caw() {
   playCaw();
@@ -15,16 +29,40 @@ function caw() {
 }
 
 let last = 0;
+let ready = false;
 let open = calm;
 let landed = false;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  const covered = !film || film.frame(dt);
+  document.documentElement.classList.toggle('filming', !covered);
+  // The crow bursts in when the film is over, not behind it.
+  const top = hero.getBoundingClientRect().top;
+  if (!open && ready && covered) {
+    open = true;
+    document.documentElement.classList.add('open');
+    // The rest of the page follows once the crow has said its line and the hand has rested for a moment (or after six
+    // seconds), so a scroll left over from the film cannot fly past it.
+    const since = now;
+    let moved = now;
+    const move = () => { moved = performance.now(); };
+    addEventListener('wheel', move, { passive: true });
+    addEventListener('touchmove', move, { passive: true });
+    const wait = setInterval(() => {
+      const t = performance.now();
+      if (t - since < 2600 || (t - moved < 250 && t - since < 6000)) return;
+      clearInterval(wait);
+      removeEventListener('wheel', move);
+      removeEventListener('touchmove', move);
+      document.documentElement.classList.remove('locked');
+    }, 100);
+  }
   if (open && crow && !landed) { landed = true; crow.speak(); }
   // Whoever writes their email has the crow's full attention.
   const field = document.activeElement?.matches('.join input') && document.activeElement.getBoundingClientRect();
   // The page's yellow melts into white between the hero and what comes after it.
-  if (!calm) document.body.style.backgroundColor = `color-mix(in srgb, #fff ${100 * Math.min(1, Math.max(0, scrollY / innerHeight - 0.35) * 2)}%, #ffd628)`;
+  if (!calm) document.body.style.backgroundColor = `color-mix(in srgb, #fff ${100 * Math.min(1, Math.max(0, -top / innerHeight - 0.35) * 2)}%, #ffd628)`;
   ride(dt);
   crow?.frame(dt, field ? { x: field.left + field.width / 2, y: field.top + 30 } : pointer);
   requestAnimationFrame(frame);
@@ -36,7 +74,7 @@ const poke = $('.poke');
 poke.addEventListener('click', caw);
 // Space works here as it does in the app: the crow calls for as long as it is held.
 addEventListener('keydown', (event) => {
-  if (event.target !== document.body || scrollY > innerHeight * 0.1 || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target !== document.body || Math.abs(hero.getBoundingClientRect().top) > innerHeight * 0.1 || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.code !== 'Space') { if (!event.repeat) crow?.type(event.key); return; }
   event.preventDefault();
   if (!event.repeat) { caw(); crow?.hold(true); }
@@ -50,12 +88,10 @@ const bird = import('./stage.js').then(({ createStage }) => createStage($('canva
   document.documentElement.classList.add('crowed');
 }, (error) => console.warn('The 3D crow could not start, keeping the flat one.', error));
 
-// The crow bursts in the moment it is ready, and never keeps anyone longer than five seconds.
+// The curtain goes up with the first picture. The crow bursts in once it is loaded, and never keeps anyone longer than five seconds.
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
-Promise.race([Promise.all([bird, document.fonts.ready]), wait(5000)]).then(() => {
-  open = true;
-  document.documentElement.classList.add('open');
-});
+Promise.race([Promise.all([film?.first ?? bird, document.fonts.ready]), wait(5000)]).then(() => document.documentElement.classList.add('ready'));
+Promise.race([Promise.all([bird, document.fonts.ready]), wait(5000)]).then(() => { ready = true; });
 
 // ---- Counts the visit for the admin page: once when it opens, then the time spent and how far they got, whenever the page is left.
 const source = [document.referrer, location.search].filter(Boolean).join(' ');
@@ -316,3 +352,22 @@ words.addEventListener('submit', async (event) => {
     button.focus();
   }
 });
+
+// ---- "Click me": now and then the email field or the plus button gives a small pop, until it has been used once.
+if (!calm) {
+  const pops = new Set([$('.hero .row'), $('.add')]);
+  for (const el of pops) for (const used of ['focusin', 'click']) el.addEventListener(used, () => pops.delete(el));
+  const again = () => setTimeout(() => {
+    const el = [...pops].find((one) => {
+      const { top, bottom, height } = one.getBoundingClientRect();
+      return height && top > 0 && bottom < innerHeight && !one.matches(':hover');
+    });
+    if (el && open && !document.hidden && !talk.open) {
+      el.classList.add('pop');
+      el.animate({ transform: ['none', 'scale(1.07) rotate(-1.2deg)', 'scale(.97) rotate(1deg)', 'scale(1.03) rotate(-.4deg)', 'none'] }, { duration: 620, easing: 'ease-out' });
+      setTimeout(() => el.classList.remove('pop'), 1600);
+    }
+    if (pops.size) again();
+  }, 2500 + Math.random() * 4000);
+  again();
+}

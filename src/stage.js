@@ -65,6 +65,10 @@ export async function createStage(canvas, poke, calm) {
   let pose = '';
   const setPose = (name) => { if (name !== pose) { pose = name; crow.setPose(name); if (calm) for (let i = 0; i < 120; i++) crow.update(1 / 60); } };
 
+  // Drawn once out of sight, so the first real appearance does not stutter.
+  renderer.render(scene, camera);
+  renderer.clear();
+
   return {
     caw() { crow.caw(); flock?.caw(); letters.wave(now.x); },
     type(letter) { letters.type(letter); },
@@ -73,7 +77,8 @@ export async function createStage(canvas, poke, calm) {
     hold(on) { crow.beak(on ? 1.15 : null); letters.shake(on); },
     frame(dt, pointer) {
       // It is out of the page before the next heading comes in at the bottom.
-      const duck = clamp(scrollY / (heading.getBoundingClientRect().top + scrollY - vh));
+      const down = -pitch.offsetParent.getBoundingClientRect().top;
+      const duck = clamp(down / (heading.getBoundingClientRect().top + down - vh));
       const next = duck < 1 ? stops[0] : stops.slice(1).find((one) => { const { y } = place(one); return y > 0 && y < vh * 0.88; }) ?? stop;
       if (next !== stop) { stop = next; grown = stop === stops[0] || calm ? 1 : 0; growth = 0; }
       const hero = stop === stops[0];
@@ -81,7 +86,7 @@ export async function createStage(canvas, poke, calm) {
       // How far down it is: 1 is out of the page. It comes up a little too high and settles.
       const late = film < 0 ? +!up : Math.min(film / RISE, 1) - 1;
       const low = film < 0 ? late : -late * late * (3 * late + 2);
-      if (hero) now.y += duck * duck * (scrollY + now.height * 0.8) + low * now.height * 0.8;
+      if (hero) now.y += duck * duck * (down + now.height * 0.8) + low * now.height * 0.8;
       else if (!calm) {
         const full = now.y < vh * 0.88 ? 1 : 0;
         // Small steps keep the spring steady when a frame is late.

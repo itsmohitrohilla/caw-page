@@ -1,0 +1,146 @@
+// The black and white film before the page. Scrolling moves it, frame by frame. The pictures come from blender/film.py.
+const FRAMES = 63; // in most shots every second one is rendered and the ones between are worked out (scripts/reel.sh)
+const SHOTS = ['fire', 'typewriter', 'office', 'screens', 'city', 'hourglass', 'microphone', 'flight', 'monolith'];
+// Which part of the picture a tall screen shows, from the start of a shot to its end.
+const PAN = [[0.44, 0.76], [0.3, 0.66], [0.5, 0.73], [0.5, 0.5], [0.66, 0.72], [0.5, 0.5], [0.45, 0.65], [0.6, 0.62], [0.5, 0.5]];
+const EYE = { x: 0.516, y: 0.085 }; // the crow's eye in the last picture
+const SECONDS = 3.2; // the shortest a shot can be on screen
+const MELT = 0.16; // how far a shot runs on under the next one
+const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
+
+export function createFilm(el, page) {
+  const canvas = el.querySelector('canvas');
+  const paper = canvas.getContext('2d', { alpha: false });
+  const iris = el.querySelector('.film__iris');
+  const lines = [...el.querySelectorAll('[data-from]')];
+  const size = Math.min(innerWidth, innerHeight) < 600 ? 's' : 'l';
+  const reel = SHOTS.map(() => []); // the files
+  const ready = SHOTS.map(() => []); // the unpacked pictures, which draw without a hitch
+  const KEEP = 8; // every eighth stays unpacked, the rest only near where the film is: all of them would fill the memory
+
+  async function load(shot, i) {
+    const answer = await fetch(`/reel/${size}/${SHOTS[shot]}-${String(i).padStart(3, '0')}.webp`).catch(() => null);
+    if (!answer?.ok) return; // a missing picture is covered by its neighbour
+    reel[shot][i] = await answer.blob();
+    if (i % KEEP === 0) await unpack(shot, i);
+  }
+  async function unpack(shot, i) {
+    if (!reel[shot]?.[i] || ready[shot][i] !== undefined) return;
+    ready[shot][i] = null;
+    ready[shot][i] = await createImageBitmap(reel[shot][i]).catch(() => null);
+  }
+  function around(shot, i) {
+    const here = shot * FRAMES + i;
+    for (let n = Math.max(0, here - 18); n <= Math.min(SHOTS.length * FRAMES - 1, here + 18); n++) unpack(Math.floor(n / FRAMES), n % FRAMES);
+    ready.forEach((pictures, s) => pictures.forEach((picture, k) => {
+      if (picture && k % KEEP && Math.abs(s * FRAMES + k - here) > 40) { picture.close(); delete pictures[k]; }
+    }));
+  }
+  const first = load(0, 0);
+  /** Every eighth picture of the whole film first, so a fast scroller never sees a gap, then the ones between. */
+  (async () => {
+    await first;
+    const queue = [];
+    for (const step of [8, 4, 2, 1]) for (let shot = 0; shot < SHOTS.length; shot++) for (let i = 0; i < FRAMES; i += step) if (step === 8 || i % (step * 2)) queue.push([shot, i]);
+    await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length) await load(...queue.shift()); }));
+  })();
+  const nearest = (shot, i) => {
+    for (let d = 0; d < FRAMES; d++) { const found = ready[shot][i - d] ?? ready[shot][i + d]; if (found) return found; }
+  };
+
+  // Film grain, one small tile thrown somewhere else for every picture.
+  const tile = new OffscreenCanvas(256, 256);
+  const dots = new ImageData(256, 256);
+  for (let i = 0; i < dots.data.length; i += 4) { dots.data.fill(Math.random() * 255, i, i + 3); dots.data[i + 3] = 26; }
+  tile.getContext('2d').putImageData(dots, 0, 0);
+  const grain = paper.createPattern(tile, 'repeat');
+
+  let at = 0, drawn = '', rest = 0, last = 0, still = 0, pace = 0, seen = false;
+  /** Puts one shot on the canvas and gives back where the picture lies. */
+  function paint(shot, t, alpha) {
+    const i = t * (FRAMES - 1), n = Math.floor(i);
+    around(shot, n);
+    const now = nearest(shot, n);
+    if (!now) return null;
+    const next = ready[shot][n] && ready[shot][n + 1]; // two pictures far apart would show double
+    const big = Math.max(canvas.width / now.width, canvas.height / now.height);
+    const width = now.width * big, height = now.height * big;
+    const [from, to] = PAN[shot];
+    const x = -clamp((from + (to - from) * t) * width - canvas.width / 2, 0, width - canvas.width);
+    const y = (canvas.height - height) * (shot === SHOTS.length - 1 ? 0.2 : 0.5);
+    paper.globalAlpha = alpha;
+    paper.drawImage(now, x, y, width, height);
+    if (next) {
+      // Lit windows and wings move far between two pictures: a short blend there, or they show double.
+      const blend = shot === 4 || shot === 7 ? clamp((i % 1 - 0.35) / 0.3) : i % 1;
+      paper.globalAlpha = alpha * (blend + (n % 2 - blend) * still); // standing still it settles on a rendered picture
+      paper.drawImage(next, x, y, width, height);
+    }
+    // Shade behind the words where they stand on something bright: keys, screens, lit windows, mist.
+    if ([1, 3, 4, 7].includes(shot) && canvas.width > canvas.height) {
+      const shade = paper.createLinearGradient(0, 0, canvas.width * 0.55, 0);
+      shade.addColorStop(0, 'rgb(6 6 7 / .8)');
+      shade.addColorStop(1, 'rgb(6 6 7 / 0)');
+      paper.globalAlpha = alpha;
+      paper.fillStyle = shade;
+      paper.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    paper.globalAlpha = 1;
+    return { x, y, width, height };
+  }
+  function draw(whole, dt) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const scale = Math.min(devicePixelRatio, 1440 / w, 2);
+    if (canvas.width !== Math.round(w * scale)) canvas.width = Math.round(w * scale);
+    if (canvas.height !== Math.round(h * scale)) canvas.height = Math.round(h * scale);
+    const key = `${whole.toFixed(3)} ${still} ${canvas.width} ${canvas.height}`;
+    // Standing still, only the grain moves, twelve times a second.
+    if (key === drawn && (rest += dt) < 1 / 12) return;
+    drawn = key;
+    rest = 0;
+    // A shot starts before the one in front of it has ended, so nothing ever stops or goes black.
+    let lies;
+    SHOTS.forEach((_, shot) => {
+      const from = shot ? shot - MELT : 0, to = shot === SHOTS.length - 1 ? shot + 0.94 : shot + 1 + MELT;
+      if (whole < from || (whole > to && shot < SHOTS.length - 1)) return;
+      lies = paint(shot, clamp((whole - from) / (to - from)), shot ? clamp((whole - from) / (2 * MELT)) : 1) ?? lies;
+    });
+    if (!lies) return;
+    paper.save();
+    paper.globalCompositeOperation = 'overlay';
+    paper.translate(-Math.random() * 256, -Math.random() * 256);
+    paper.fillStyle = grain;
+    paper.fillRect(0, 0, canvas.width + 256, canvas.height + 256);
+    paper.restore();
+    iris.style.setProperty('--x', `${(lies.x + EYE.x * lies.width) / scale}px`);
+    iris.style.setProperty('--y', `${(lies.y + EYE.y * lies.height) / scale}px`);
+  }
+
+  return {
+    first,
+    skip() { at = 1; pace = 0; },
+    /** Gives back whether the yellow covers everything. */
+    frame(dt) {
+      const goal = clamp((scrollY - el.offsetTop) / (page.offsetTop - el.offsetTop));
+      // Scrolling says where the film goes, not how fast: the first time it never runs quicker than a film would,
+      // so a hard flick plays the next scenes instead of jumping over them. It starts and stops softly.
+      if (seen && goal === 1) at = 1;
+      const most = seen ? 1 : 1 / (SHOTS.length * SECONDS);
+      pace += (clamp((goal - at) * 5, -1, most) - pace) * (1 - Math.exp(-dt * 7));
+      at = Math.abs(goal - at) < 4e-4 ? goal : clamp(at + pace * dt);
+      still = at === last ? Math.min(1, still + dt * 5) : 0;
+      last = at;
+      const whole = at * SHOTS.length;
+      const open = clamp((whole - SHOTS.length + 0.32) / 0.32);
+      el.classList.toggle('over', open > 0.6);
+      if (open < 1) draw(whole, dt);
+      for (const line of lines) line.classList.toggle('on', whole >= +line.dataset.from && whole < +line.dataset.to);
+      iris.style.setProperty('--r', `${open ** 2.2 * 150}vmax`);
+      // Once the yellow reaches every corner the film is gone: what shows from here is the page's own yellow, without an edge.
+      const covered = open > 0.88;
+      seen ||= covered;
+      el.classList.toggle('done', covered);
+      return covered;
+    },
+  };
+}
