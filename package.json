@@ -3,12 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "dev": "npm run build && wrangler dev",
     "test": "node --test",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
-    "emails": "wrangler d1 execute DB --remote --command \"SELECT email, created_at FROM early_access ORDER BY created_at\""
+    "deploy": "npm run build && wrangler deploy",
+    "build": "rm -rf public/js && esbuild src/main.js --bundle --minify --splitting --format=esm --target=safari17 --outdir=public/js",
+    "db": "node --env-file=.env scripts/db.js"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
     "wrangler": "^4.86.0"
+  },
+  "dependencies": {
+    "postgres": "^3.4.11"
   }
 }

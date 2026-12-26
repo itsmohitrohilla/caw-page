@@ -3,153 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caw: say it, and your Mac does it</title>
-<meta name="description" content="Caw is one Mac app for the small jobs in your day. Hold Space, say what you need, and it gets done on your Mac. Pay once. Join early access for 50% off.">
+<title>Caw: productivity app for Mac</title>
+<meta name="description" content="Caw is a productivity app for Mac. Hold Space, say what you need, and it sorts mail, takes meeting notes, tidies files and moves windows. Reserve your copy now, nothing to pay today.">
 <link rel="canonical" href="https://getcaw.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://getcaw.com/">
 <meta property="og:title" content="Say it. Caw does it.">
-<meta property="og:description" content="One Mac app for the small jobs in your day. Pay once. Early access is 50% off.">
-<meta property="og:image" content="https://getcaw.com/og.png">
+<meta property="og:description" content="The productivity app for Mac. Coming soon. Reserve your copy now.">
+<meta property="og:image" content="https://getcaw.com/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f2f3ef">
-<link rel="icon" href="/crow.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#ffd628">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/fredoka.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script src="/main.js" defer></script>
+<script src="/js/main.js" type="module"></script>
 </head>
 <body>
-
-<!-- Placeholder crow until the real logo arrives. Swap this symbol and crow.svg. -->
-<svg width="0" height="0" class="sprite" aria-hidden="true">
-  <defs>
-    <path id="c-tail" d="M27 72Q12 74 5 66Q10 82 32 84Z"/>
-    <path id="c-body" d="M58 24C82 24 95 41 94 61C93 84 77 97 56 97C34 97 20 83 21 63C22 41 36 24 58 24Z"/>
-    <path id="c-tuft" d="M50 27Q44 17 36 17Q43 21 43 30ZM57 26Q56 13 47 8Q51 16 50 27ZM64 26Q67 15 62 9Q61 18 56 26Z"/>
-    <path id="c-legs" d="M49 94V107M42 108H53M65 94V107M58 108H69"/>
-    <path id="c-wing" d="M23 60Q42 48 58 64Q56 86 35 87Q24 78 23 60Z"/>
-    <path id="c-beak" d="M88 51Q101 51 109 60Q99 67 88 67Z"/>
-    <g id="c-eye">
-      <circle cx="75" cy="50" r="12" class="c-white"/>
-      <circle cx="78" cy="51" r="7.6" class="c-ink"/>
-      <circle cx="81" cy="48" r="2.6" class="c-white"/>
-    </g>
-  </defs>
-  <symbol id="crow-sit" viewBox="0 0 120 114">
-    <g class="c-cut"><use href="#c-tail"/><use href="#c-tuft"/><use href="#c-body"/><use href="#c-beak"/><use href="#c-legs"/></g>
-    <use href="#c-legs" class="c-legs"/>
-    <use href="#c-tail" class="c-ink"/><use href="#c-tuft" class="c-ink"/><use href="#c-body" class="c-ink"/>
-    <use href="#c-wing" class="c-wing"/><use href="#c-beak" class="c-beak"/>
-    <g class="c-blink"><use href="#c-eye"/></g>
-  </symbol>
-</svg>
-
+<div class="loader" aria-hidden="true">
+  <svg class="loader__eye" viewBox="396 280 162 88"><g transform="rotate(12 477 322)"><path class="loader__open" d="M413 309L541 291C530 333 494 358 456 350C436 345 420 330 413 309Z"/><path class="loader__shut" d="M413 314C436 352 514 346 541 300"/></g></svg>
+  <p>Productivity app for Mac</p>
+  <p>Coming soon</p>
+</div>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-  <a class="brand" href="/" aria-label="Caw, home"><svg aria-hidden="true"><use href="#crow-sit"/></svg>Caw</a>
-  <nav aria-label="Main">
-    <a href="#tools">What it does</a>
-    <a href="#try">Try it</a>
-    <a href="#early">Early access</a>
-  </nav>
-</header>
-
 <main id="main">
-  <section class="film" id="film" aria-label="Caw, a short film you play by scrolling">
-    <div class="stage">
-      <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="/film/tall/001.webp" width="720" height="1280">
-        <img src="/film/wide/001.webp" width="1600" height="900" alt="A young crow standing on the space bar of a giant Mac keyboard in the morning mist" fetchpriority="high">
-      </picture>
-      <canvas aria-hidden="true"></canvas>
-
-      <div class="beat open" data-from="0" data-to="0.17">
-        <h1>Say it.<br>Caw does it.</h1>
-        <div class="hero-side">
-          <p>One Mac app for the small jobs that eat your day. Hold Space, say what you need, and carry on.</p>
-          <form class="join" action="/api/early-access" method="post" novalidate>
-            <label for="email-top">Your email</label>
-            <div class="join-row">
-              <input id="email-top" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254" aria-describedby="note-top">
-              <button type="submit">Get 50% off</button>
-            </div>
-            <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <p class="join-note" id="note-top" role="status">Early access. You pay nothing today.</p>
-          </form>
+  <section class="hero" aria-labelledby="title">
+    <a class="brand" href="/" aria-label="Caw, home"><img src="/caw.svg" alt="" width="109" height="38"></a>
+    <h1 id="title"><span>Say it.</span> <span>Caw does it.</span></h1>
+    <img class="flat" src="/crow.svg" alt="" width="980" height="913" fetchpriority="high">
+    <span data-crow="hero"></span>
+    <div class="pitch">
+      <p class="sub"><strong>Productivity app for Mac. <span>Coming soon.</span></strong> Hold Space, say what you need, and it is done.</p>
+      <form class="join" action="/api/early-access" method="post" novalidate>
+        <label class="hidden" for="email-top">Your email</label>
+        <div class="row">
+          <input id="email-top" name="email" type="email" autocomplete="email" placeholder="Your email" required maxlength="254" aria-describedby="note-top">
+          <button class="button" type="submit">Reserve my copy</button>
         </div>
-      </div>
-      <p class="beat call" data-from="0.2" data-to="0.31" aria-hidden="true"><span>caw</span> <span>caw</span></p>
-      <div class="beat line-beat" data-from="0.42" data-to="0.54"><h2>“Open my office workspace”</h2><p>Your apps, files and links open together.</p></div>
-      <div class="beat line-beat" data-from="0.56" data-to="0.68"><h2>“Take meeting notes”</h2><p>You get the call in writing, a summary and a to-do list.</p></div>
-      <div class="beat line-beat" data-from="0.7" data-to="0.82"><h2>“Find photos of my dog”</h2><p>It looks at the picture, so the file name can be anything.</p></div>
-
-      <button class="sound" type="button" aria-pressed="false">Turn sound on</button>
+        <div class="row code" hidden><output></output><button class="button" type="button">Copy code</button></div>
+        <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="join-note" id="note-top" role="status">You get your own half-price code, right away.</p>
+      </form>
     </div>
   </section>
 
-  <section class="tools" id="tools">
-    <h2>One app where you had a folder of them</h2>
-    <dl>
-      <div><dt>Talk</dt><dd>Open apps and sites, click what is on screen, message and call people, set timers, play music, change the volume.</dd></div>
-      <div><dt>Type</dt><dd>Hold Fn and speak into any text field. Teach it names, save snippets, or select a paragraph and say “shorten this”.</dd></div>
-      <div><dt>Meet</dt><dd>Notes for every call, with a summary, to-dos and a PDF you can send.</dd></div>
-      <div><dt>Find</dt><dd>Files by name, photos by what is in them, and answers from inside a long PDF.</dd></div>
-      <div><dt>Arrange</dt><dd>Snap windows, save workspaces, set a volume for each app, give every screen corner a job.</dd></div>
-      <div><dt>Make</dt><dd>Mark up screenshots, record your screen, convert documents and images.</dd></div>
-    </dl>
-    <p class="soon"><strong>Still on the workbench:</strong> sorting your mail and translating live calls.</p>
-  </section>
-
-  <section class="demo" id="try">
-    <h2>Your turn. Press the bar.</h2>
-    <div class="perch">
-      <div class="bubble" aria-live="polite">
-        <p class="said">“Chrome left, Notes right”</p>
-        <p class="did">Chrome on the left, Notes on the right</p>
-      </div>
-      <button class="space" type="button"><span>Press to try it</span><small>space</small></button>
+  <section class="more" id="more" aria-labelledby="more-title">
+    <h2 id="more-title">All this in one app.<span data-crow="more"></span></h2>
+    <div class="more__groups">
+      <section>
+        <h3><span>Just talk</span></h3>
+        <dl>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#typing"/></svg>Voice typing</dt><dd>Hold fn and talk. Clean text lands in any app.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#translate"/></svg>Live translate</dt><dd>They speak their language on the call. You read and hear English.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#ask"/></svg>Ask your screen</dt><dd>“What does this error mean?” Ask about whatever is in front of you.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#document"/></svg>Talk to a document</dt><dd>Ask a PDF, a Word file or a recording anything. It shows you the page.</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3><span>Get work done</span></h3>
+        <dl>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#notes"/></svg>Meeting notes</dt><dd>Caw listens to the call and writes the notes and to‑dos.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#converter"/></svg>File converter</dt><dd>PDF, Word, Markdown or images. The new copy lands beside the original.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#recorder"/></svg>Screen recorder</dt><dd>Your screen, with your face in a bubble if you like.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#screenshots"/></svg>Screenshots</dt><dd>Add arrows, blur the private bits, copy, done.</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3><span>Your desktop</span></h3>
+        <dl>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#corners"/></svg>Smart corners</dt><dd>Rest the pointer in a corner and your quick actions appear.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#widgets"/></svg>Widgets</dt><dd>Today’s events and to‑dos, right on your desktop.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#dock"/></svg>Dock strip</dt><dd>Next event, battery and music, one nudge above the Dock.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#workspaces"/></svg>Workspaces</dt><dd>One name opens every app, file and link of a project.</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3><span>Never lose a thing</span></h3>
+        <dl>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#clipboard"/></svg>Clipboard history</dt><dd>That thing you copied an hour ago is still there.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#photo"/></svg>Photo search</dt><dd>Type “dog on beach” and there he is.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#timer"/></svg>Focus timer</dt><dd>Work, break, repeat. It keeps count for you.</dd></div>
+          <div><dt><svg width="40" height="40" aria-hidden="true"><use href="/icons.svg#undo"/></svg>Undo</dt><dd>See everything Caw changed, and take any of it back.</dd></div>
+        </dl>
+      </section>
     </div>
   </section>
 
-  <section class="near">
-    <h2>What you say stays on your Mac.</h2>
-    <p>Caw listens with models that run on the Mac itself. There is no account to make. You can plug in your own AI key for bigger questions, and that is off until you turn it on.</p>
+  <section class="paper" aria-labelledby="paper-title">
+    <h2 id="paper-title"><span>Your voice</span> <span data-crow="paper"></span><span>stays home.</span></h2>
+    <p class="paper__line">Caw listens with models that run right on your Mac. There is no account to make.</p>
+    <a class="button" href="#main">Reserve my copy</a>
   </section>
 
-  <section class="price" id="early">
-    <div class="tag">
-      <h2>Buy it once.</h2>
-      <p class="sum">50% off</p>
-      <p>One payment, no subscription. We will share the price when Caw is ready, and early access people pay half.</p>
-    </div>
-    <form class="join" action="/api/early-access" method="post" novalidate>
-      <p class="lead">Leave your email and the half price is yours when Caw is ready.</p>
-      <label for="email-price">Your email</label>
-      <div class="join-row">
-        <input id="email-price" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254" aria-describedby="note-price">
-        <button type="submit">Save my 50% off</button>
-      </div>
-      <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="join-note" id="note-price" role="status">We only use it to write to you about Caw.</p>
-    </form>
-  </section>
-
-  <section class="ask">
-    <h2>Before you join</h2>
-    <div>
-      <details><summary>When can I use it?</summary><p>Caw is still being built, and there is no date yet. People on the early access list hear first.</p></details>
-      <details><summary>Will it run on my Mac?</summary><p>You need a Mac with Apple silicon (M1 or newer) and macOS 26.</p></details>
-      <details><summary>Which languages does it type?</summary><p>English, German, French, Spanish, Italian, Dutch and Polish. Hindi is not supported yet.</p></details>
-      <details><summary>Why does it ask for so many permissions?</summary><p>The microphone and speech let it hear you. Accessibility and Input Monitoring let it notice the key you hold and click things for you. macOS asks you about each one.</p></details>
-    </div>
-  </section>
 </main>
 
-<footer>
-  <button class="shout" type="button" aria-label="Hear the crow: caw caw">caw caw</button>
-  <p class="fine">Named after the sound a crow makes. Press the words to hear it.</p>
+<footer class="foot">
+  <img class="foot__logo" src="/caw.svg" alt="Caw" width="109" height="38">
+  <div class="yard"><span data-crow="foot"></span></div>
+  <div class="foot__end">
+    <p>Productivity app for Mac. © 2026 Caw. <span>A product of <a href="https://tarkova.com" aria-label="Tarkova"><img src="/tarkova.svg" alt="" width="577" height="160"></a></span></p>
+    <nav aria-label="Footer">
+      <a href="#more">What it does</a>
+      <a href="#main">Reserve</a>
+    </nav>
+  </div>
 </footer>
 
+<canvas class="crow" aria-hidden="true"></canvas>
+<button class="poke" type="button" hidden aria-label="Make the crow caw"></button>
 </body>
 </html>

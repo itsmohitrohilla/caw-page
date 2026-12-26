@@ -1,37 +1,47 @@
 # getcaw.com
 
-The early access page for Caw, the Mac app. Plain HTML, CSS and JS in `public/`, plus one Cloudflare Worker
-(`src/worker.js`) that saves emails to a D1 database.
+The early access page for Caw, the Mac app. HTML and CSS in `public/`, scripts in `src/`, plus one Cloudflare Worker
+(`src/worker.js`) that saves emails to Supabase and shows them on a private admin page.
 
 ## Run it
 
+Put `SUPABASE_DB_URL`, `ADMIN_KEY`, `ADMIN_USER` and `ADMIN_PASSWORD` in `.env` (never committed).
+
 ```sh
 npm install
+npm run db     # creates or updates the caw_early_access table, safe to run again
 npm run dev    # http://localhost:8787
 npm test
 ```
 
+## The emails
+
+They are in the Supabase table `caw_early_access`. See them, copy them or download a CSV at `/admin/<ADMIN_KEY>`, after
+signing in with `ADMIN_USER` and `ADMIN_PASSWORD`. Every other `/admin` address answers "Not found". Changing any of the
+three signs everybody out.
+
+Everyone who reserves gets their own code for 50% off (`CAW-XXXXX-XXXXX`), one per email, shown once on the page and always in
+the admin list and CSV. Nothing sends emails or takes payment yet. When Caw is ready, load the CSV into the shop as discount
+codes with a limit of one use each, and email everybody their code.
+
 ## Put it live
 
 1. `npx wrangler login`
-2. `npx wrangler d1 create caw-page`, then paste the printed id into `database_id` in `wrangler.jsonc`.
-3. `npm run deploy`
+2. `npm run deploy`
+3. `npx wrangler secret put SUPABASE_DB_URL`, and the same for the three `ADMIN_` values.
 4. Add getcaw.com to Cloudflare, change its nameservers at GoDaddy to the ones Cloudflare shows, then add getcaw.com
    under the Worker's Settings > Domains & Routes.
 
-`npm run emails` lists everyone who signed up.
+## How the page is made
 
-## The film
+- `DESIGN.md`: logo, colours, type, words. Read it before changing the look.
+- `public/index.html`, `public/style.css`: the page.
+- `src/main.js` starts everything. `src/stage.js` rolls the opening film and flies the
+  3D crow between the elements marked `data-crow`. `src/letters.js` is the 3D headline; after changing its words or font run
+  `python3 scripts/letters.py`. `src/crow.js` is the crow itself, `src/flock.js` its friends in the
+  footer.
+- `npm run build` bundles `src/` into `public/js/`. `npm run dev` and `npm run deploy` do it for you.
+- `blender/crow3d.py` builds the crow. The command is at the top of the file.
+- `film/` (demo film for the launch, earlier heroes) and the original logo files stay on the owner's Mac and are not in git.
 
-`film/crow.py` builds the crow, the keyboard and the flight in Blender 5.3 and renders 200 frames. The page shows them as
-you scroll. There are two cuts: `public/film/wide` (1600x900) and `public/film/tall` (720x1280, for phones).
-
-```sh
-Blender -b --factory-startup -P film/crow.py -- /tmp/wide 1600 900 1-200
-cwebp -m 6 -q 62 /tmp/wide/001.png -o public/film/wide/001.webp   # and so on for every frame
-```
-
-## Change the logo
-
-The drawn crow in the header is a placeholder. Replace the `crow-sit` symbol at the top of `public/index.html` and
-`public/crow.svg`.
+Fonts are Fredoka and Instrument Sans (OFL, licences in `public/fonts/`).

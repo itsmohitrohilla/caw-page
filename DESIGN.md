@@ -1,0 +1,42 @@
+# Caw: design language
+
+Caw is one Mac app for the small jobs in your day: hold Space, say it, it is done. Its line is "Productivity app for Mac". The app is not finished: this page is only an announcement, and a demo comes at launch. Its one job is to collect the email of people who want to buy early (50% off, one payment, no subscription, no price shown yet).
+
+Mood: a cheeky, half-asleep crow, black on yellow like the logo tile. Soft, toy-like, funny, very polished. Dial: ENERGY 3 / RHYTHM 3 / MOTION 3.
+
+## Logo
+`public/logo.svg` (tile), `public/crow.svg` (bird), `public/caw.svg` (bird and wordmark), traced from the official PNGs. One chubby ink blob, thin wide-open beak, half-shut eye drawn as a yellow outline, wing drawn as one yellow "w" line, two thin legs kicking out to the front. In 3D it is the same shape: smooth super black (#010102) with one soft daylight highlight, never grey, and yellow lines and eye. No feathers, headset, white eye or realistic anatomy. Only the four friends in the footer have other colours: purple #8a4dff, sky #3fb4ff, pink #ff6fb5, yolk.
+
+## Colour
+| Token | Value | Use |
+|---|---|---|
+| `--yolk` | #ffd628 | the brand: the whole hero, logo tile, main button, the group names |
+| `--ink` | #22252a | the crow, text on light, buttons on yellow |
+| `--night` | #060607 | the opening shot, the email field |
+| `--white` | #ffffff | tiles, fields |
+Body text on light: ink or #43506a.
+
+## Type
+Fredoka (display, 500 to 600, -0.02em; it is the face of the wordmark) and Instrument Sans (body, 400 to 600), both in `public/fonts`. Never italic headings. Sentence case.
+
+## Shape and motion
+Tiles and folders are rounded squares like the logo: radius about 22% on small tiles, 28px on panels, 14px on fields and buttons. Easing `cubic-bezier(.2,.8,.2,1)`; a small overshoot `cubic-bezier(.34,1.56,.64,1)` only for things the crow does. Animate transform, opacity and filter only. Everything must hold still under `prefers-reduced-motion`.
+
+## Words
+Short, plain, a little cheeky. No em dashes, no invented numbers, reviews, customers or dates, no "AI powered", "seamless", "effortless". Buttons say what happens.
+
+## Keep it clean
+No menu bar. No emoji or stock icons (the 16 feature icons in `public/icons.svg` are our own), no glow or glass, no gradients on things. Flat brand colours, real words, one crow.
+
+## Placement
+The hero is a poster: headline across the top, giant crow bottom left, one line and the form bottom right. On phones it is one column with the crow rising from the bottom. The beak never touches words. Below the hero everything sits on one centre line, and the crow stands on the heading. One action on the whole page: reserve your copy. The offer is said once, under the form, never again further down.
+
+## Page: short, one idea per part
+0. **Opening film**: a black screen, one yellow eye opens and looks round, "Productivity app for Mac", then "Coming soon". It blinks, the camera pulls back and the black turns out to be the crow. About 2.6 s, then 1.7 s of pulling back. A click or a key cuts it short. Reduced motion skips it.
+1. **Hero**: yellow. The crow opens its beak and the 3D headline flies out letter by letter. Letters lean to the pointer, jump when typed on the keyboard, and shake while Space is held. The crow watches the pointer, and the email field while someone uses it. The field is made like the crow: black with yellow writing. After reserving it turns into the visitor's own code. No screenshots, no white card, no sky or hill (all rejected).
+2. **All this in one app** (`.more`): the yellow melts into white as you scroll, the giant crow takes off and lands small on the heading. 16 features in four named groups, each with its own icon and one line.
+3. **Your voice stays home**: small, even, pale blue and white tiles, the crow asleep on the letters, one line.
+4. **Footer**: white and tall. Logo left; five crows of one size, the black one follows the pointer, the four coloured friends each walk their own way. One small line at the bottom with Tarkova and the links.
+
+Removed on request, do not bring back: questions section, 50% off section, demo film (parked in `film/demo-section/` for the launch). The blue sky hero is parked in `film/meadow-hero/`.
+The black 3D crow is one live object that travels through every part. It always lands: when the scrolling stops, it comes down.
