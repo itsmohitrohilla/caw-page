@@ -1,6 +1,7 @@
 /* Hallmark · route: custom (bespoke) · idea: the logo tile fills the screen, a giant crow says the headline, then travels down the page to four coloured friends
  * tokens and rules: DESIGN.md · display: Fredoka · body: Instrument Sans · axes: yolk field / rounded sans / black */
 @font-face { font-family: Fredoka; src: url(/fonts/fredoka.woff2?v=2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: Outfit; src: url(/fonts/outfit.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument.woff2?v=2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
 :root {
@@ -17,6 +18,7 @@
   --bad: #a3171c;
   --display: Fredoka, ui-rounded, system-ui, sans-serif;
   --body: "Instrument Sans", system-ui, sans-serif;
+  --film: Outfit, system-ui, sans-serif;
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
@@ -48,7 +50,7 @@ img { display: block; }
 
 /* The film: a picture that stays while the page scrolls under it (src/film.js). It ends in the yellow of the page, which then slides over it. */
 .film { display: none; }
-.live .film { position: relative; z-index: 0; display: block; height: 560vh; height: 560svh; background: var(--night); }
+.live .film { position: relative; z-index: 0; display: block; height: 620vh; height: 620svh; background: var(--night); }
 .live main { margin-top: -120vh; margin-top: -120svh; }
 /* The page waits, unseen and in place, under the end of the film. */
 .filming :is(.hero, .poke, canvas.crow) { visibility: hidden; }
@@ -56,18 +58,36 @@ img { display: block; }
 .film.done { visibility: hidden; }
 .film__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; background: var(--night); color: var(--white); }
 .film canvas { display: block; width: 100%; height: 100%; }
-.film p { position: absolute; left: var(--gutter); top: 50%; width: min(6.4em, 32vw); font: 500 clamp(2rem, 4.4vw, 4.75rem)/1.04 var(--body); letter-spacing: -.03em; word-spacing: .05em; text-wrap: balance; translate: 0 -50%; opacity: 0; transform: translateY(1.5rem); transition: opacity .2s var(--ease), transform .45s var(--ease); }
+/* Large capitals, thin and then heavy, the heavy words in the yellow of the page. Each scene keeps them where its picture is empty. */
+.film p { position: absolute; left: var(--gutter); top: 50%; width: 44vw; font: 300 clamp(1.75rem, min(3.3vw, 7vh), 4rem)/1.12 var(--film); letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; translate: 0 -50%; opacity: 0; transform: translateY(1.5rem); transition: opacity .2s var(--ease), transform .45s var(--ease); }
 .film p.on { opacity: 1; transform: none; }
-.film .film__low { top: 74%; }
-.film .film__mid { left: 50%; top: 20%; width: 8em; margin-left: -4em; text-align: center; }
-.film .film__day { left: auto; right: var(--gutter); color: var(--night); }
+.film p b { display: block; color: var(--yolk); font-weight: 800; }
+.film small { display: block; margin-top: .8em; font-size: clamp(1rem, 1.2vw, 1.375rem); font-weight: 500; line-height: 1.4; letter-spacing: 0; text-transform: none; }
+.film .film__low { top: auto; bottom: 7rem; translate: none; }
+.film .film__high { top: clamp(3.5rem, 11vh, 7.5rem); width: 56vw; translate: none; }
+.film .film__right { left: auto; right: var(--gutter); top: 40%; text-align: right; }
+.film .film__day { left: auto; right: var(--gutter); width: 34vw; color: var(--night); }
+.film .film__day b { color: inherit; }
+.film .film__title { left: 0; right: 0; top: clamp(3.5rem, 11vh, 7.5rem); width: auto; padding-inline: var(--gutter); text-align: center; translate: none; }
+.film__title:first-of-type b { display: inline; }
+.film__title strong { display: block; font-weight: 800; }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { /* a phone on its side */
+  .film p { font-size: 1.5rem; }
+  .film small { margin-top: .5em; font-size: 1rem; }
+  .film .film__title, .film .film__high { top: 2rem; }
+}
 .film__iris { position: absolute; inset: 0; background: var(--yolk); clip-path: circle(var(--r, 0) at var(--x, 50%) var(--y, 10%)); }
 .film__skip { position: absolute; right: var(--gutter); bottom: 2rem; display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; border-radius: 14px; background: var(--white); color: var(--ink); font: 700 1.0625rem/1 var(--body); text-decoration: none; white-space: nowrap; transition: background-color 160ms var(--ease); }
 .film__skip:hover { background: var(--yolk); }
 .over .film__skip { visibility: hidden; }
 .film__skip:active { transform: translateY(2px); }
 .film__skip:focus-visible { outline-color: var(--yolk); }
-.film__hint { position: absolute; left: var(--gutter); bottom: 2rem; line-height: 44px; font-weight: 500; opacity: 0; transition: opacity .35s var(--ease); }
+.film__sound { position: absolute; left: var(--gutter); bottom: 2rem; min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: 14px; background: rgb(6 6 7 / .72); color: var(--white); font: 700 1.0625rem/1 var(--body); white-space: nowrap; transition: background-color 160ms var(--ease); }
+.film__sound:hover { background: var(--ink); }
+.film__sound:active { transform: translateY(2px); }
+.film__sound:focus-visible { outline-color: var(--yolk); }
+.over .film__sound { visibility: hidden; }
+.film__hint { position: absolute; left: calc(var(--gutter) + 11rem); bottom: 2rem; line-height: 44px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
 .film__hint.on { opacity: 1; }
 
 .brand { position: absolute; z-index: 3; left: 50%; top: 1.25rem; translate: -50% 0; display: inline-flex; align-items: center; min-height: 44px; }
@@ -228,11 +248,13 @@ canvas.crow { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%;
   .flat { left: 50%; translate: -50% 0; bottom: -12vh; height: 48vh; }
   [data-crow="hero"] { left: 40%; }
 }
-/* Upright, the picture sits on top and the words stand under it on black. */
+/* Upright, the picture fills the screen and the words stand at the bottom of it, above the button. */
 @media (max-aspect-ratio: 1/1) {
-  .film canvas { height: 66%; }
-  .film p, .film .film__mid, .film .film__low, .film .film__day { left: var(--gutter); right: var(--gutter); top: 69%; width: auto; margin: 0; color: var(--white); font-size: clamp(2rem, 9.6vw, 4.5rem); text-align: left; translate: none; }
-  .film__skip, .film__hint { bottom: 1.25rem; }
+  .film p, .film :is(.film__low, .film__high, .film__right, .film__day, .film__title) { left: var(--gutter); right: var(--gutter); top: auto; bottom: 6.25rem; width: auto; padding: 0; color: var(--white); font-size: clamp(1.375rem, 7vw, 3.25rem); text-align: left; translate: none; }
+  .film .film__day b { color: var(--yolk); }
+  .film__skip, .film__sound { bottom: 1.25rem; }
+  .film__hint { display: none; }
+  :is(.film__skip, .film__sound) { padding-inline: clamp(.75rem, 4.4vw - .15rem, 1.25rem); }
 }
 @media (max-width: 860px) {
   .more__groups { grid-template-columns: minmax(0, 1fr); }

@@ -16,6 +16,7 @@
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/fredoka.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/instrument.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/world/crow.glb?v=5" as="fetch" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script src="/js/main.js" type="module"></script>
@@ -27,17 +28,19 @@
 <section class="film" aria-label="A short film about asking">
   <div class="film__stage">
     <canvas aria-hidden="true"></canvas>
-    <p data-from="0" data-to=".92">Once, we just asked.</p>
-    <p class="film__low" data-from="1.04" data-to="1.94">Then we had to type.</p>
-    <p class="film__mid" data-from="2.04" data-to="2.94">Small jobs ate the day.</p>
-    <p class="film__low" data-from="3.04" data-to="3.94">Every job wanted another app.</p>
-    <p data-from="4.04" data-to="4.94">So we stayed late.</p>
-    <p data-from="5.04" data-to="5.94">Time is not for sale.</p>
-    <p data-from="6.04" data-to="6.94">Then machines learned to listen.</p>
-    <p class="film__low" data-from="7.04" data-to="7.94">Let the keys rest.</p>
-    <p class="film__day" data-from="8.06" data-to="8.8">Now you only need one key.</p>
+    <p class="film__title" data-from="-1" data-to=".92">For <b>60 years,</b> we spoke <strong>the computer’s language.</strong> <small>We’re building something that’s going to change that.</small></p>
+    <p class="film__right" data-from="1.04" data-to="1.94">We typed <b>commands.</b> <small>1970s. One wrong letter and it said no.</small></p>
+    <p class="film__high" data-from="2.04" data-to="2.94">We learned to <b>click.</b> <small>1984. The mouse made it friendlier. We still did all the work.</small></p>
+    <p class="film__title" data-from="3.04" data-to="3.94">Now we click <b>all day.</b> <small>More windows. More tabs. Less of your day left.</small></p>
+    <p data-from="4.04" data-to="4.94">So we <b>stay late.</b> <small>The small jobs still have to get done.</small></p>
+    <p data-from="5.04" data-to="5.94">That time <b>never comes back.</b> <small>It went on typing, clicking and searching.</small></p>
+    <p data-from="6.04" data-to="6.94">With people, <b>you just ask.</b> <small>You say it once, and they help.</small></p>
+    <p class="film__high" data-from="7.04" data-to="7.94">What if your Mac <b>just listened?</b> <small>You would ask, like you ask a person.</small></p>
+    <p class="film__low" data-from="8.04" data-to="8.94">Meet <b>Caw.</b> <small>It listens, then does the job for you.</small></p>
+    <p class="film__day" data-from="9.06" data-to="9.8">Hold Space <b>and say it.</b> <small>That is the only key you need.</small></p>
     <div class="film__iris" aria-hidden="true"></div>
     <a class="film__skip" href="#main">Skip the film</a>
+    <button class="film__sound" type="button" aria-pressed="false">Turn sound on</button>
     <span class="film__hint" data-from="-1" data-to=".1" aria-hidden="true">Scroll</span>
   </div>
 </section>

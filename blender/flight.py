@@ -1,6 +1,6 @@
 """One shot of the black and white film (blender/film.py has the others): a real crow glides over a sea of black keys.
 
-Blender -b --factory-startup -P blender/flight.py -- OUT WIDTH FIRST-LAST      (pictures 0-62, all of them rendered)
+Blender -b --factory-startup -P blender/flight.py -- OUT WIDTH(xHEIGHT) FIRST-LAST      (pictures 0-62, all of them rendered)
 The crow, its feathers and the flight are all made here. C, A and W light up under it. The only colour is its eye.
 """
 import math
@@ -12,7 +12,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 OUT, W, WANTED = sys.argv[sys.argv.index("--") + 1:]
-W, H = int(W), int(W) * 9 // 16
+W, H = (list(map(int, W.split("x"))) + [int(W.split("x")[0]) * 9 // 16])[:2]
 START = 96   # the moment of the flight where the shot begins
 WANTED = [START + int(f) for f in (range(int(WANTED.split("-")[0]), int(WANTED.split("-")[1]) + 1) if "-" in WANTED else WANTED.split(","))]
 TALL = H > W
@@ -631,10 +631,10 @@ def perform(f):
     head = neck.matrix_world @ Vector((0.18, 0, 0.12))
     cam_data.dof.focus_distance = max((head - eye).dot((turn_to).normalized()), 0.3)
     cam_data.dof.aperture_fstop = lerp(0.9, 1.4, away)
-    # The words sit on the left (or on top, on a phone), so the crow sits off centre until it dives at us.
+    # The words sit on the left (or at the bottom, on a phone), so the crow sits off centre until it dives at us.
     centred = ease(158, 184, f)
     cam_data.shift_x = 0 if TALL else lerp(lerp(-0.23, -0.15, away), 0, centred)
-    cam_data.shift_y = lerp(lerp(0.21, 0.13, ease(34, 60, f)), 0, centred) if TALL else 0
+    cam_data.shift_y = -0.1 if TALL else 0
     for path in ("location", "rotation_quaternion"):
         cam.keyframe_insert(path, frame=f)
     for path in ("lens", "shift_x", "shift_y"):

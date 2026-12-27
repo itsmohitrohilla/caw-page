@@ -1,5 +1,5 @@
 import { createFilm } from './film.js';
-import { playCaw } from './sound.js';
+import { createScore, playCaw } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +12,13 @@ if (!calm) document.documentElement.classList.add('live', 'filming', 'locked');
 
 // ---- The film before the page. Whoever wants less motion starts on the page.
 const hero = $('.hero');
-const film = calm ? null : createFilm($('.film'), $('#main'));
+const score = createScore();
+const film = calm ? null : createFilm($('.film'), $('#main'), score.at);
+$('.film__sound').addEventListener('click', (event) => {
+  const on = score.toggle();
+  event.currentTarget.setAttribute('aria-pressed', on);
+  event.currentTarget.textContent = on ? 'Turn sound off' : 'Turn sound on';
+});
 function skip() {
   film?.skip();
   document.documentElement.classList.remove('filming');

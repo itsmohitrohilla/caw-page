@@ -1,33 +1,38 @@
 // The black and white film before the page. Scrolling moves it, frame by frame. The pictures come from blender/film.py.
 const FRAMES = 63; // in most shots every second one is rendered and the ones between are worked out (scripts/reel.sh)
-const SHOTS = ['fire', 'typewriter', 'office', 'screens', 'city', 'hourglass', 'microphone', 'flight', 'monolith'];
-// Which part of the picture a tall screen shows, from the start of a shot to its end.
-const PAN = [[0.44, 0.76], [0.3, 0.66], [0.5, 0.73], [0.5, 0.5], [0.66, 0.72], [0.5, 0.5], [0.45, 0.65], [0.6, 0.62], [0.5, 0.5]];
-const EYE = { x: 0.516, y: 0.085 }; // the crow's eye in the last picture
-const SECONDS = 3.2; // the shortest a shot can be on screen
+const SHOTS = ['machines', 'terminal', 'mouse', 'windows', 'city', 'hourglass', 'fire', 'laptop', 'flight', 'monolith'];
+// Upright screens get their own film, shot upright. These are the parts of the wide one a squarish screen shows, from the start of a shot to its end.
+const PAN = [[0.5, 0.5], [0.42, 0.38], [0.6, 0.62], [0.5, 0.5], [0.66, 0.72], [0.5, 0.5], [0.44, 0.76], [0.54, 0.63], [0.6, 0.62], [0.5, 0.5]];
+const EYES = { l: { x: 0.516, y: 0.085 }, p: { x: 0.526, y: 0.215 } }; // the crow's eye in the last picture
+const SECONDS = 3.8; // the shortest a shot can be on screen
 const MELT = 0.16; // how far a shot runs on under the next one
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 
-export function createFilm(el, page) {
+/** score(whole) is told where the film is and gives back how hard the picture shakes, 0 to 1. */
+export function createFilm(el, page, score) {
   const canvas = el.querySelector('canvas');
   const paper = canvas.getContext('2d', { alpha: false });
   const iris = el.querySelector('.film__iris');
   const lines = [...el.querySelectorAll('[data-from]')];
-  const size = Math.min(innerWidth, innerHeight) < 600 ? 's' : 'l';
-  const reel = SHOTS.map(() => []); // the files
-  const ready = SHOTS.map(() => []); // the unpacked pictures, which draw without a hitch
+  const upright = matchMedia('(max-aspect-ratio: 1/1)');
+  let size = upright.matches ? 'p' : 'l';
+  let reel = SHOTS.map(() => []); // the files
+  let ready = SHOTS.map(() => []); // the unpacked pictures, which draw without a hitch
   const KEEP = 8; // every eighth stays unpacked, the rest only near where the film is: all of them would fill the memory
 
-  async function load(shot, i) {
+  async function load(shot, i, into = reel) {
     const answer = await fetch(`/reel/${size}/${SHOTS[shot]}-${String(i).padStart(3, '0')}.webp`).catch(() => null);
     if (!answer?.ok) return; // a missing picture is covered by its neighbour
-    reel[shot][i] = await answer.blob();
+    const file = await answer.blob();
+    if (into !== reel) return; // the phone was turned meanwhile
+    reel[shot][i] = file;
     if (i % KEEP === 0) await unpack(shot, i);
   }
   async function unpack(shot, i) {
     if (!reel[shot]?.[i] || ready[shot][i] !== undefined) return;
-    ready[shot][i] = null;
-    ready[shot][i] = await createImageBitmap(reel[shot][i]).catch(() => null);
+    const into = ready;
+    into[shot][i] = null;
+    into[shot][i] = await createImageBitmap(reel[shot][i]).catch(() => null);
   }
   function around(shot, i) {
     const here = shot * FRAMES + i;
@@ -36,14 +41,24 @@ export function createFilm(el, page) {
       if (picture && k % KEEP && Math.abs(s * FRAMES + k - here) > 40) { picture.close(); delete pictures[k]; }
     }));
   }
-  const first = load(0, 0);
   /** Every eighth picture of the whole film first, so a fast scroller never sees a gap, then the ones between. */
-  (async () => {
+  async function fetchAll(first) {
+    const into = reel;
     await first;
     const queue = [];
     for (const step of [8, 4, 2, 1]) for (let shot = 0; shot < SHOTS.length; shot++) for (let i = 0; i < FRAMES; i += step) if (step === 8 || i % (step * 2)) queue.push([shot, i]);
-    await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length) await load(...queue.shift()); }));
-  })();
+    await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length && into === reel) await load(...queue.shift(), into); }));
+  }
+  const first = load(0, 0);
+  fetchAll(first);
+  upright.addEventListener('change', () => {
+    size = upright.matches ? 'p' : 'l';
+    ready.flat().forEach((picture) => picture?.close());
+    reel = SHOTS.map(() => []);
+    ready = SHOTS.map(() => []);
+    drawn = '';
+    fetchAll(load(0, 0));
+  });
   const nearest = (shot, i) => {
     for (let d = 0; d < FRAMES; d++) { const found = ready[shot][i - d] ?? ready[shot][i + d]; if (found) return found; }
   };
@@ -65,19 +80,19 @@ export function createFilm(el, page) {
     const next = ready[shot][n] && ready[shot][n + 1]; // two pictures far apart would show double
     const big = Math.max(canvas.width / now.width, canvas.height / now.height);
     const width = now.width * big, height = now.height * big;
-    const [from, to] = PAN[shot];
+    const [from, to] = size === 'p' ? [0.5, 0.5] : PAN[shot];
     const x = -clamp((from + (to - from) * t) * width - canvas.width / 2, 0, width - canvas.width);
     const y = (canvas.height - height) * (shot === SHOTS.length - 1 ? 0.2 : 0.5);
     paper.globalAlpha = alpha;
     paper.drawImage(now, x, y, width, height);
     if (next) {
-      // Lit windows and wings move far between two pictures: a short blend there, or they show double.
-      const blend = shot === 4 || shot === 7 ? clamp((i % 1 - 0.35) / 0.3) : i % 1;
+      // Letters, windows, a voice, reels and wings move far between two pictures: a short blend there, or they show double.
+      const blend = ['city', 'laptop', 'flight', 'machines', 'terminal', 'mouse', 'windows'].includes(SHOTS[shot]) ? clamp((i % 1 - 0.35) / 0.3) : i % 1;
       paper.globalAlpha = alpha * (blend + (n % 2 - blend) * still); // standing still it settles on a rendered picture
       paper.drawImage(next, x, y, width, height);
     }
-    // Shade behind the words where they stand on something bright: keys, screens, lit windows, mist.
-    if ([1, 3, 4, 7].includes(shot) && canvas.width > canvas.height) {
+    // Shade behind the words where they stand on something bright: town lights, mist.
+    if (['city', 'laptop', 'flight'].includes(SHOTS[shot]) && canvas.width > canvas.height) {
       const shade = paper.createLinearGradient(0, 0, canvas.width * 0.55, 0);
       shade.addColorStop(0, 'rgb(6 6 7 / .8)');
       shade.addColorStop(1, 'rgb(6 6 7 / 0)');
@@ -85,7 +100,25 @@ export function createFilm(el, page) {
       paper.fillStyle = shade;
       paper.fillRect(0, 0, canvas.width, canvas.height);
     }
+    if (['machines', 'windows'].includes(SHOTS[shot]) && canvas.width > canvas.height) {
+      const shade = paper.createLinearGradient(0, 0, 0, canvas.height * (shot ? 0.8 : 0.62));
+      shade.addColorStop(0, 'rgb(6 6 7 / .92)');
+      shade.addColorStop(1, 'rgb(6 6 7 / 0)');
+      paper.globalAlpha = alpha;
+      paper.fillStyle = shade;
+      paper.fillRect(0, 0, canvas.width, canvas.height);
+    }
     paper.globalAlpha = 1;
+    if (size === 'p' && canvas.width <= canvas.height) {
+      // Upright, the words stand at the bottom of every picture, on its own dark.
+      const shade = paper.createLinearGradient(0, canvas.height * 0.52, 0, canvas.height * 0.8);
+      shade.addColorStop(0, 'rgb(6 6 7 / 0)');
+      shade.addColorStop(1, 'rgb(6 6 7 / .86)');
+      paper.globalAlpha = alpha;
+      paper.fillStyle = shade;
+      paper.fillRect(0, canvas.height * 0.5, canvas.width, canvas.height * 0.5);
+      paper.globalAlpha = 1;
+    }
     return { x, y, width, height };
   }
   function draw(whole, dt) {
@@ -112,8 +145,8 @@ export function createFilm(el, page) {
     paper.fillStyle = grain;
     paper.fillRect(0, 0, canvas.width + 256, canvas.height + 256);
     paper.restore();
-    iris.style.setProperty('--x', `${(lies.x + EYE.x * lies.width) / scale}px`);
-    iris.style.setProperty('--y', `${(lies.y + EYE.y * lies.height) / scale}px`);
+    iris.style.setProperty('--x', `${(lies.x + EYES[size].x * lies.width) / scale}px`);
+    iris.style.setProperty('--y', `${(lies.y + EYES[size].y * lies.height) / scale}px`);
   }
 
   return {
@@ -134,6 +167,8 @@ export function createFilm(el, page) {
       const open = clamp((whole - SHOTS.length + 0.32) / 0.32);
       el.classList.toggle('over', open > 0.6);
       if (open < 1) draw(whole, dt);
+      const shake = score(whole, open) * 5;
+      canvas.style.translate = shake ? `${(Math.random() - 0.5) * shake}px ${(Math.random() - 0.5) * shake}px` : '';
       for (const line of lines) line.classList.toggle('on', whole >= +line.dataset.from && whole < +line.dataset.to);
       iris.style.setProperty('--r', `${open ** 2.2 * 150}vmax`);
       // Once the yellow reaches every corner the film is gone: what shows from here is the page's own yellow, without an edge.
