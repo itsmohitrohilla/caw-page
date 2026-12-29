@@ -53,7 +53,7 @@ in the project's Environment Variables. `vercel.json` sends `/api` and `/admin` 
   footer.
 - `npm run build` bundles `src/` into `public/js/`. `npm run dev` and Vercel do it for you.
 - `blender/crow3d.py` builds the crow. The command is at the top of the file.
-- `src/film.js` is the black and white film before the page. `blender/film.py` (and `blender/flight.py` for the crow over the keys) renders its pictures into `film/reel`
+- `src/film.js` is the black and white film before the page, `src/cuts.js` the changes between its scenes. `blender/film.py` (and `blender/flight.py` for the crow over the keys) renders its pictures into `film/reel`
   (command at the top of the file, 32 pictures for the fire, the hourglass and the Space key: `0-31 32`, all 63 for the others: `0-62 63`; for phones the same again at `720x1280` into `film/reel/tall`; `python3 blender/scans.py` first fetches the scanned objects), then `scripts/reel.sh` makes the web versions in `public/reel`.
 - `film/` (demo film for the launch, earlier heroes) and the original logo files stay on the owner's Mac and are not in git.
 

@@ -32,29 +32,31 @@ export function playCaw() {
 // ---- The sound of the film, made in the browser too, so nothing has to be fetched. Off until someone asks for it.
 // What every shot sounds like while it is on: noise through a filter (frequency, loudness) and a hum (frequency, loudness).
 const ROOMS = [
+  [480, 0.06, 41, 0.01], // fire
   [900, 0.05, 55, 0.05], // tape machines
   [420, 0.02, 100, 0.012], // terminal
   [300, 0.015, 60, 0.006], // mouse
   [500, 0.03, 73, 0.03], // windows
   [240, 0.1, 49, 0.02], // city
   [2600, 0.012, 60, 0.004], // hourglass
-  [480, 0.06, 41, 0.01], // fire
   [260, 0.03, 60, 0.004], // laptop
   [700, 0.06, 98, 0.008], // flight
   [320, 0.05, 65, 0.07], // the Space key
 ];
 // The moments in blender/film.py that make a noise. A shot runs from 0.16 before its number to 0.16 after the next.
-const when = (shot, t) => shot - 0.16 + t * 1.32;
+const when = (shot, t) => (shot ? shot - 0.16 + t * 1.32 : t * 1.16);
 const CUES = [
-  ...[2, 17].flatMap((start) => [...'XXX XXXXXX'].flatMap((key, i) => (key === ' ' ? [] : [[when(1, (start + i + 0.5) / 36), 'key']]))),
-  [when(1, 14 / 36), 'no'], [when(1, 29 / 36), 'no'],
-  ...[0.3, 0.42, 0.78].map((t) => [when(2, t), 'click']),
-  ...Array.from({ length: 28 }, (_, i) => [when(3, 0.02 + 0.8 * (i / 31) ** 0.9), 'pop']),
-  ...Array.from({ length: 22 }, (_, i) => [when(5, 0.03 + i * 0.043), 'fall']),
-  ...Array.from({ length: 26 }, (_, i) => [when(6, 0.03 + ((i * 0.618) % 1) * 0.94), 'crackle']),
+  ...[2, 17].flatMap((start) => [...'XXX XXXXXX'].flatMap((key, i) => (key === ' ' ? [] : [[when(2, (start + i + 0.5) / 36), 'key']]))),
+  [when(2, 14 / 36), 'no'], [when(2, 29 / 36), 'no'],
+  ...[0.3, 0.42, 0.78].map((t) => [when(3, t), 'click']),
+  ...Array.from({ length: 28 }, (_, i) => [when(4, 0.02 + 0.8 * (i / 31) ** 0.9), 'pop']),
+  ...Array.from({ length: 22 }, (_, i) => [when(6, 0.03 + i * 0.043), 'fall']),
+  ...Array.from({ length: 26 }, (_, i) => [when(0, 0.03 + ((i * 0.618) % 1) * 0.94), 'crackle']),
   ...Array.from({ length: 12 }, (_, i) => [when(7, 0.08 + i * 0.075), 'voice']),
   ...Array.from({ length: 7 }, (_, i) => [when(8, 0.1 + i * 0.13), 'wing']),
   [when(8, 0.2), 'caw'], [when(9, 0.35), 'space'],
+  // The changes between the scenes (src/cuts.js).
+  ...[1, 3, 5, 6, 8].map((cut) => [cut - 0.1, 'rush']), [1.88, 'click'], [3.86, 'click'],
 ].sort((a, b) => a[0] - b[0]);
 // How long a phone buzzes, in milliseconds, and how hard the picture shakes.
 const FEEL = { key: [8, 0.12], no: [[60, 40, 60], 1], click: [18, 0.6], pop: [6, 0.1], space: [90, 0.8], caw: [30, 0] };
@@ -103,6 +105,16 @@ export function createScore() {
     crackle() { burst(0.2 + Math.random() * 0.5, 0.02 + Math.random() * 0.03, { noise: 1200 + Math.random() * 3000, Q: 1 }); },
     voice() { const tone = 130 + Math.random() * 60; burst(0.12, 0.2, { tone, to: tone * 0.86, type: 'triangle' }); burst(0.05, 0.18, { noise: 700 + Math.random() * 900, Q: 5 }); },
     wing() { burst(0.5, 0.26, { noise: 380, Q: 0.8 }); },
+    rush() {
+      const at = audio.currentTime, gain = new GainNode(audio, { gain: 0 }), filter = new BiquadFilterNode(audio, { type: 'bandpass', frequency: 250, Q: 0.9 }), source = new AudioBufferSourceNode(audio, { buffer: white });
+      gain.gain.linearRampToValueAtTime(0.5, at + 0.38);
+      gain.gain.linearRampToValueAtTime(0, at + 0.95);
+      filter.frequency.exponentialRampToValueAtTime(1900, at + 0.4);
+      filter.frequency.exponentialRampToValueAtTime(300, at + 0.95);
+      source.connect(filter).connect(gain).connect(out);
+      source.start(at, Math.random());
+      source.stop(at + 1);
+    },
     space() { burst(0.8, 0.5, { tone: 95, to: 38 }); burst(0.4, 0.05, { noise: 1500 }); },
     caw: playCaw,
   };

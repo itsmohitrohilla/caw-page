@@ -59,18 +59,21 @@ img { display: block; }
 .film__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; background: var(--night); color: var(--white); }
 .film canvas { display: block; width: 100%; height: 100%; }
 /* Large capitals, thin and then heavy, the heavy words in the yellow of the page. Each scene keeps them where its picture is empty. */
-.film p { position: absolute; left: var(--gutter); top: 50%; width: 44vw; font: 300 clamp(1.75rem, min(3.3vw, 7vh), 4rem)/1.12 var(--film); letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; translate: 0 -50%; opacity: 0; transform: translateY(1.5rem); transition: opacity .2s var(--ease), transform .45s var(--ease); }
-.film p.on { opacity: 1; transform: none; }
-.film p b { display: block; color: var(--yolk); font-weight: 800; }
-.film small { display: block; margin-top: .8em; font-size: clamp(1rem, 1.2vw, 1.375rem); font-weight: 500; line-height: 1.4; letter-spacing: 0; text-transform: none; }
+.film p { position: absolute; left: var(--gutter); top: 50%; width: 44vw; font: 300 clamp(1.75rem, min(3.3vw, 7vh), 4rem)/1.12 var(--film); letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; translate: 0 -50%; opacity: 0; transition: opacity .2s var(--ease); }
+.film p.on { opacity: 1; }
+/* Each line rises out of its own edge, one after the other. */
+.film p > * { display: block; clip-path: inset(-15% -5% 115% -5%); transform: translateY(80%); transition: clip-path 0s .2s, transform 0s .2s; }
+.film p.on > * { clip-path: inset(-15% -5% -15% -5%); transform: none; transition: clip-path .7s var(--ease), transform .7s var(--ease); }
+.film p.on > b { transition-delay: .1s; }
+.film p.on > small { transition-delay: .28s; }
+.film p b { color: var(--yolk); font-weight: 800; }
+.film small { margin-top: .8em; font-size: clamp(1rem, 1.2vw, 1.375rem); font-weight: 500; line-height: 1.4; letter-spacing: 0; text-transform: none; }
 .film .film__low { top: auto; bottom: 7rem; translate: none; }
 .film .film__high { top: clamp(3.5rem, 11vh, 7.5rem); width: 56vw; translate: none; }
-.film .film__right { left: auto; right: var(--gutter); top: 40%; text-align: right; }
+.film .film__right { left: auto; right: var(--gutter); top: 40%; text-align: right; font-size: clamp(1.375rem, min(2.75vw, 6vh), 3.4rem); }
 .film .film__day { left: auto; right: var(--gutter); width: 34vw; color: var(--night); }
 .film .film__day b { color: inherit; }
 .film .film__title { left: 0; right: 0; top: clamp(3.5rem, 11vh, 7.5rem); width: auto; padding-inline: var(--gutter); text-align: center; translate: none; }
-.film__title:first-of-type b { display: inline; }
-.film__title strong { display: block; font-weight: 800; }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { /* a phone on its side */
   .film p { font-size: 1.5rem; }
   .film small { margin-top: .5em; font-size: 1rem; }
