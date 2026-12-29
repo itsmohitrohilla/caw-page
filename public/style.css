@@ -95,9 +95,9 @@ img { display: block; }
 
 .brand { position: absolute; z-index: 3; left: 50%; top: 1.25rem; translate: -50% 0; display: inline-flex; align-items: center; min-height: 44px; }
 .hero { position: relative; height: 100vh; height: 100svh; min-height: 36rem; background: var(--yolk); }
-/* The page rests on the hero for most of a screen of scrolling, so nobody flies past it. */
+/* The page rests on the hero for a short scroll, so nobody flies past it and nobody feels stuck. */
 @media (min-height: 36rem) {
-  .live .hold { height: 180vh; height: 180svh; }
+  .live .hold { height: 130vh; height: 130svh; }
   .live .hero { position: sticky; top: 0; }
 }
 @media (min-height: 23rem) and (max-height: 35.99rem) and (orientation: landscape) and (max-width: 60rem) {

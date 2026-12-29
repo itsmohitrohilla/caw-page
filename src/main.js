@@ -1,3 +1,4 @@
+import Lenis from 'lenis';
 import { createFilm } from './film.js';
 import { createScore, playCaw } from './sound.js';
 
@@ -9,6 +10,9 @@ let crow;
 let pointer = { x: innerWidth * 0.75, y: innerHeight * 0.3 };
 
 if (!calm) document.documentElement.classList.add('live', 'filming', 'locked');
+
+// A mouse wheel moves the page in jumps. This glides between them; fingers keep the phone's own scrolling.
+const glide = calm ? null : new Lenis({ lerp: 0.1, prevent: (el) => el.closest('dialog') });
 
 // ---- The film before the page. Whoever wants less motion starts on the page.
 const hero = $('.hero');
@@ -22,7 +26,9 @@ $('.film__sound').addEventListener('click', (event) => {
 function skip() {
   film?.skip();
   document.documentElement.classList.remove('filming');
+  glide?.stop(); // or a glide still under way would pull back
   scrollTo({ top: $('#main').offsetTop, behavior: 'instant' });
+  glide?.start();
   $('.brand').focus({ preventScroll: true });
 }
 for (const link of document.querySelectorAll('.film__skip, .skip')) link.addEventListener('click', (event) => { event.preventDefault(); skip(); });
@@ -41,6 +47,7 @@ let landed = false;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  glide?.raf(now);
   const covered = !film || film.frame(dt);
   document.documentElement.classList.toggle('filming', !covered);
   // The crow bursts in when the film is over, not behind it.
@@ -48,21 +55,9 @@ function frame(now) {
   if (!open && ready && covered) {
     open = true;
     document.documentElement.classList.add('open');
-    // The rest of the page follows once the crow has said its line and the hand has rested for a moment (or after six
-    // seconds), so a scroll left over from the film cannot fly past it.
-    const since = now;
-    let moved = now;
-    const move = () => { moved = performance.now(); };
-    addEventListener('wheel', move, { passive: true });
-    addEventListener('touchmove', move, { passive: true });
-    const wait = setInterval(() => {
-      const t = performance.now();
-      if (t - since < 2600 || (t - moved < 250 && t - since < 6000)) return;
-      clearInterval(wait);
-      removeEventListener('wheel', move);
-      removeEventListener('touchmove', move);
-      document.documentElement.classList.remove('locked');
-    }, 100);
+    // The rest of the page follows once the crow has said its line, so a scroll left over from the film cannot fly past it.
+    // Never longer, however much someone scrolls: the owner found the page stuck here.
+    setTimeout(() => { document.documentElement.classList.remove('locked'); glide?.resize(); }, 1500);
   }
   if (open && crow && !landed) { landed = true; crow.speak(); }
   // Whoever writes their email has the crow's full attention.
