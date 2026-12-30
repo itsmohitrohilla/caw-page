@@ -1,15 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PCJ5M9NK"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caw: productivity app for Mac</title>
-<meta name="description" content="Caw is a productivity app for Mac. Hold Space, say what you need, and it sorts mail, takes meeting notes, tidies files and moves windows. Reserve your copy now, nothing to pay today.">
+<meta name="description" content="Caw is a productivity app for Mac. Hold Space, say what you need, and it sorts mail, takes meeting notes, tidies files and moves windows. Coming soon: get early access.">
 <link rel="canonical" href="https://getcaw.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://getcaw.com/">
 <meta property="og:title" content="Say it. Caw does it.">
-<meta property="og:description" content="The productivity app for Mac. Coming soon. Reserve your copy now.">
+<meta property="og:description" content="The productivity app for Mac. Coming soon. Get early access.">
 <meta property="og:image" content="https://getcaw.com/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffd628">
@@ -40,6 +46,7 @@
     <p class="film__day" data-from="9.06" data-to="9.8"><span>Hold Space</span> <b>and say it.</b> <small>It’s the only key you need.</small></p>
     <div class="film__iris" aria-hidden="true"></div>
     <a class="film__skip" href="#main">Skip the film</a>
+    <button class="film__early" type="button" data-early data-from=".9" data-to="9.5">Get early access</button>
     <button class="film__sound" type="button" aria-pressed="false">Turn sound on</button>
     <span class="film__hint" data-from="-1" data-to=".1" aria-hidden="true">Scroll</span>
   </div>
@@ -58,10 +65,9 @@
         <label class="hidden" for="email-top">Your email</label>
         <div class="row">
           <input id="email-top" name="email" type="email" autocomplete="email" placeholder="Your email" required maxlength="254" aria-describedby="note-top">
-          <button class="button" type="submit">Reserve my copy</button>
+          <button class="button" type="submit">Get early access</button>
         </div>
-        <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="join-note" id="note-top" role="status">We email your half-price code when Caw is ready.</p>
+        <p class="join-note" id="note-top" role="status">Leave your email and be first to use Caw.</p>
       </form>
     </div>
   </section>
@@ -112,7 +118,7 @@
   <section class="paper" aria-labelledby="paper-title">
     <h2 id="paper-title"><span>Your voice</span> <span data-crow="paper"></span><span>stays home.</span></h2>
     <p class="paper__line">Caw listens with models that run right on your Mac. There is no account to make.</p>
-    <a class="button" href="#main">Reserve my copy</a>
+    <button class="button" type="button" data-early>Get early access</button>
   </section>
 
   <section class="wall" id="wall" aria-labelledby="wall-title">
@@ -125,6 +131,7 @@
 
 </main>
 
+<div class="end">
 <footer class="foot">
   <img class="foot__logo" src="/caw.svg" alt="Caw" width="109" height="38">
   <div class="yard"><span data-crow="foot"></span></div>
@@ -133,15 +140,36 @@
     <nav aria-label="Footer">
       <a href="#more">What it does</a>
       <a href="#wall">Comments</a>
-      <a href="#main">Reserve</a>
+      <a href="#main">Early access</a>
       <a href="/privacy.html">Privacy</a>
+      <a href="/terms.html">Terms</a>
     </nav>
   </div>
 </footer>
+<section class="founders" aria-labelledby="founders-title">
+  <h2 id="founders-title">We are looking for 100 people.</h2>
+  <p>Pay $14 once and get Caw a month before everyone else, for life. Your money pays for building the app, and you talk to us directly.</p>
+  <button class="button" type="button" data-early>Be one of the 100</button>
+  <p class="founders__from">Mohit and Subhraneel, founders of Caw</p>
+</section>
+</div>
 
 <dialog class="talk" aria-labelledby="talk-title">
   <h2 id="talk-title">Leave a comment.</h2>
-  <form class="say" action="/api/comments" method="post" novalidate>
+  <form class="say seat" action="/api/early-access" method="post" novalidate hidden>
+    <p class="talk__ask">Be first to use Caw when it is ready.</p>
+    <div class="say__box">
+      <label>Name<input name="name" autocomplete="name" required maxlength="40" aria-describedby="note-seat"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="note-seat"></label>
+      <label>Country<select name="country" autocomplete="country" required aria-describedby="note-seat"><option value="">Choose yours</option></select></label>
+      <label>Mobile, if you like<input name="phone" type="tel" autocomplete="tel" placeholder="+1 415 555 2671" maxlength="24" aria-describedby="note-seat"></label>
+      <label class="wide">Comment, if you like<textarea name="comment" rows="3" maxlength="200" aria-describedby="note-seat"></textarea></label>
+      <button class="button" type="submit">Get early access</button>
+    </div>
+    <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="join-note" id="note-seat" role="status">We email you on launch day. A comment goes on the wall with your name, never your email. <a class="whole" href="/privacy.html" target="_blank">What we save</a></p>
+  </form>
+  <form class="say words" action="/api/comments" method="post" novalidate>
     <p class="talk__ask">What should Caw do for you first?</p>
     <div class="say__box">
       <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="note-say"></label>
@@ -153,6 +181,22 @@
     <ul class="say__mine" hidden></ul>
     <p class="join-note" id="note-say" role="status">Your name and comment go on the wall. Your email never does. <a class="whole" href="/privacy.html" target="_blank">What we save</a></p>
   </form>
+  <div class="pay" hidden>
+    <p class="pay__price">$14</p>
+    <button class="button" type="button">Pay now</button>
+    <p class="pay__terms">By paying you agree to the <a href="/terms.html" target="_blank">terms</a>.</p>
+    <p class="join-note" role="status"></p>
+    <div class="pay__note">
+      <p>We are building Caw right now, and your $14 goes into it.</p>
+      <p>You use it a month before everyone else, you tell us what to fix, and it stays yours for life.</p>
+      <p class="pay__from">Mohit and Subhraneel<span>Founders of Caw</span></p>
+    </div>
+  </div>
+  <div class="done" hidden>
+    <svg viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="m14 25 7 7 14-15"/></svg>
+    <p class="talk__ask">Thank you. Mohit and Subhraneel, the founders, will contact you soon.</p>
+    <p>Your payment number is <span class="done__number"></span>.</p>
+  </div>
   <button class="talk__close" type="button">Not now</button>
 </dialog>
 

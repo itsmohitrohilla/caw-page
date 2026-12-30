@@ -16,28 +16,40 @@ export function cameFrom(source) {
   return tag || host || 'Typed it in, or not known';
 }
 
+const count = (rows, name) => rows.reduce((sums, row) => sums.set(name(row), (sums.get(name(row)) ?? 0) + 1), new Map());
+const numbers = (visits) => {
+  const times = visits.map((visit) => visit.seconds).filter(Boolean);
+  const people = count(visits, (visit) => visit.visitor);
+  return {
+    views: visits.length, visitors: people.size, again: [...people.values()].filter((times) => times > 1).length,
+    seconds: times.length ? Math.round(times.reduce((sum, time) => sum + time, 0) / times.length) : null,
+  };
+};
+
 /** Everything the page shows. Days, weeks and months follow the clock of whoever is looking. */
-export async function readVisits(sql, unit, zone) {
-  const step = `1 ${unit}`, back = `${UNITS[unit] - 1} ${unit}`;
+export async function readVisits(store, unit, zone, now = new Date()) {
   // shortcut: counts straight from the visits; keep daily totals in a table past a few hundred thousand.
-  // One after another: the database pooler mixes up queries with values when they are sent together.
-  return [
-    await sql`select days, v.*, (select count(*)::int from caw_early_access where created_at >= since) as reserved, (select count(*)::int from caw_comments where created_at >= since) as comments
-      from (select days, (date_trunc('day', now() at time zone ${zone}::text) - (days - 1) * interval '1 day') at time zone ${zone}::text as since from unnest(array[1, 7, 30, 99999]) days) w,
-      lateral (select count(*)::int as views, count(distinct visitor)::int as visitors, (round(avg(seconds) filter (where seconds > 0)))::int as seconds,
-        (select count(*)::int from (select from caw_visits where created_at >= since group by visitor having count(*) > 1) again) as again
-        from caw_visits where created_at >= since) v order by days`,
-    await sql`select to_char(at, 'YYYY-MM-DD') as at, coalesce(views, 0) as views, coalesce(visitors, 0) as visitors, seconds, coalesce(reserved, 0) as reserved, coalesce(comments, 0) as comments
-      from generate_series(date_trunc(${unit}::text, now() at time zone ${zone}::text) - ${back}::text::interval, date_trunc(${unit}::text, now() at time zone ${zone}::text), ${step}::text::interval) at
-      left join (select date_trunc(${unit}::text, created_at at time zone ${zone}::text) as at, count(*)::int as views, count(distinct visitor)::int as visitors, (round(avg(seconds) filter (where seconds > 0)))::int as seconds from caw_visits group by 1) v using (at)
-      left join (select date_trunc(${unit}::text, created_at at time zone ${zone}::text) as at, count(*)::int as reserved from caw_early_access group by 1) e using (at)
-      left join (select date_trunc(${unit}::text, created_at at time zone ${zone}::text) as at, count(*)::int as comments from caw_comments group by 1) c using (at) order by at`,
-    await sql`select grouping(place, source, device, language, depth) as kind, coalesce(place, source, device, language, depth::text) as name, count(*)::int as views
-      from (select place, source, device, split_part(language, ',', 1) as language, depth from caw_visits
-        where created_at >= (date_trunc(${unit}::text, now() at time zone ${zone}::text) - ${back}::text::interval) at time zone ${zone}::text) v
-      group by grouping sets ((place), (source), (device), (language), (depth))`,
-    await sql`select visitor, created_at, seconds, depth, place, timezone, device, language, source from caw_visits order by created_at desc limit 200`,
-  ];
+  const [visits, people, comments] = await Promise.all([store.visits(), store.people(), store.comments()]);
+  const clock = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const back = (day, days) => { const date = new Date(`${day}T00:00Z`); date.setUTCDate(date.getUTCDate() - days); return date.toISOString().slice(0, 10); };
+  const start = (day) => (unit === 'day' ? day : unit === 'month' ? `${day.slice(0, 7)}-01` : back(day, (new Date(`${day}T00:00Z`).getUTCDay() + 6) % 7)); // weeks begin on Monday
+  const today = clock.format(now);
+  for (const row of [...visits, ...people, ...comments]) row.day = clock.format(new Date(row.created_at));
+
+  const totals = [1, 7, 30, 99999].map((days) => {
+    const since = (rows) => rows.filter((row) => row.day >= back(today, days - 1));
+    return { days, ...numbers(since(visits)), reserved: since(people).length, comments: since(comments).length };
+  });
+  const starts = [start(today)];
+  while (starts.length < UNITS[unit]) starts.unshift(start(back(starts[0], 1)));
+  const periods = starts.map((at) => {
+    const during = (rows) => rows.filter((row) => start(row.day) === at);
+    return { at, ...numbers(during(visits)), reserved: during(people).length, comments: during(comments).length };
+  });
+  const recent = visits.filter((visit) => visit.day >= starts[0]);
+  const groups = Object.entries({ place: (v) => v.place, source: (v) => v.source, device: (v) => v.device, language: (v) => v.language?.split(',')[0], depth: (v) => v.depth })
+    .flatMap(([kind, name]) => [...count(recent, name)].map(([value, views]) => ({ kind, name: value, views })));
+  return [totals, periods, groups, visits.slice(0, 200)];
 }
 
 /** One small column chart. The table under the charts holds the same numbers. */
@@ -62,7 +74,6 @@ function common(title, rows, name, order) {
 export function visitsPage([totals, periods, groups, latest], unit, zone) {
   const number = (value) => (value ?? 0).toLocaleString('en');
   const line = (name, field, show = number) => `<tr><th scope="row">${name}</th>${totals.map((total) => `<td>${show(total[field])}</td>`).join('')}</tr>`;
-  // Postgres sets a bit for every column a row is not about: place, source, device, language, depth.
   const about = (kind) => groups.filter((group) => group.kind === kind);
   const known = (name) => name || 'Not known';
   return shell('visits', `<h1>Visits</h1>
@@ -82,11 +93,11 @@ export function visitsPage([totals, periods, groups, latest], unit, zone) {
     <tbody>${periods.toReversed().map((period) => `<tr><th scope="row" data-at="${period.at}"></th><td>${number(period.views)}</td><td>${number(period.visitors)}</td><td>${spent(period.seconds)}</td><td>${number(period.reserved)}</td><td>${number(period.comments)}</td></tr>`).join('')}</tbody>
   </table></details>
   <div class="most">
-    ${common('Came from', about(0b10111), cameFrom)}
-    ${common('Place', about(0b01111), known)}
-    ${common('Device', about(0b11011), (agent) => device(agent) || 'Not known')}
-    ${common('Language', about(0b11101), known)}
-    ${common('How far they got', about(0b11110), part, (a, b) => PARTS.indexOf(a[0]) - PARTS.indexOf(b[0]))}
+    ${common('Came from', about('source'), cameFrom)}
+    ${common('Place', about('place'), known)}
+    ${common('Device', about('device'), (agent) => device(agent) || 'Not known')}
+    ${common('Language', about('language'), known)}
+    ${common('How far they got', about('depth'), part, (a, b) => PARTS.indexOf(a[0]) - PARTS.indexOf(b[0]))}
   </div>
   <div class="tools"><h2>Latest visits</h2><a href="?visits&amp;csv" download>Download all as CSV</a></div>
   ${latest.length ? `<table class="latest">

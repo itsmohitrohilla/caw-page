@@ -1,0 +1,21 @@
+# Every change on main goes live by itself, if the tests pass.
+name: Put it live
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, id-token: write } # id-token: GitHub proves who it is to AWS, so no keys are kept here
+concurrency: { group: live, cancel-in-progress: false }
+jobs:
+  live:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with: { role-to-assume: "${{ vars.AWS_ROLE }}", aws-region: ap-south-1 }
+      - run: bash aws/deploy.sh

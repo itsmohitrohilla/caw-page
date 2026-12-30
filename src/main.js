@@ -121,54 +121,13 @@ const reached = new IntersectionObserver((seen) => {
 for (const el of parts) reached.observe(el);
 
 /** Sends a form and gives back the answer, or throws words a person can read. */
-async function send(form, body) {
+async function send(url, body) {
   let response;
   body.set('source', source);
-  try { response = await fetch(form.action, { method: 'POST', body }); } catch { throw new Error('No connection. Check your internet and try again.'); }
+  try { response = await fetch(url, { method: 'POST', body }); } catch { throw new Error('No connection. Check your internet and try again.'); }
   const answer = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(answer.error ?? 'Something went wrong. Please try again.');
   return answer;
-}
-
-// ---- Early access.
-for (const form of document.querySelectorAll('.join')) {
-  const { email } = form.elements;
-  const button = form.querySelector('button');
-  const note = form.querySelector('.join-note');
-  const label = button.textContent;
-  const say = (text, kind) => {
-    note.textContent = text;
-    note.className = `join-note ${kind}`;
-    email.setAttribute('aria-invalid', kind === 'bad');
-  };
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!email.checkValidity()) {
-      say('That email looks off. Try it like you@example.com.', 'bad');
-      email.focus();
-      return;
-    }
-    const body = new FormData(form);
-    button.disabled = email.disabled = true;
-    button.textContent = 'Reserving';
-    say('Reserving your copy.', '');
-    try {
-      await send(form, body);
-      button.textContent = 'Reserved';
-      say('Reserved. We email you when Caw is ready.', 'good');
-      caw();
-      await wait(calm ? 0 : 900); // the crow's caw is seen first
-      words.elements.email.value = email.value;
-      words.elements.email.parentNode.hidden = true;
-      if (!posted) $('#talk-title').textContent = 'Your copy is reserved.';
-      talk.showModal();
-    } catch (error) {
-      button.disabled = email.disabled = false;
-      button.textContent = label;
-      say(error.message, 'bad');
-      email.focus();
-    }
-  });
 }
 
 // ---- The comment wall.
@@ -304,55 +263,177 @@ new IntersectionObserver(([wall]) => {
   near = wall.isIntersecting;
 }, { rootMargin: '60% 0px' }).observe($('.wall'));
 
-// ---- The comment form, which opens once a copy is reserved.
+// ---- The dialog. Early access: who you are and a comment, then $14, then the green thank you. The plus opens only the comment.
 const talk = $('.talk');
-const words = $('.say');
+const seat = $('.seat');
+const words = $('.words');
+const pay = $('.pay');
+const done = $('.done');
+const buy = pay.querySelector('button');
 const leave = talk.querySelector('.talk__close');
+let joined = null; // name, email and phone, once they are saved
+let paid = false;
 let posted = false;
-$('.add').addEventListener('click', () => talk.showModal());
-leave.addEventListener('click', () => {
-  talk.close();
-  if (posted) $('.wall').scrollIntoView();
-});
-words.addEventListener('submit', async (event) => {
+function show(step, title, away = 'Not now') {
+  for (const part of [seat, words, pay, done]) part.hidden = part !== step;
+  talk.classList.toggle('paying', step === pay);
+  talk.classList.toggle('paid', step === done);
+  $('#talk-title').textContent = title;
+  leave.textContent = away;
+  if (!talk.open) talk.showModal();
+  talk.scrollTop = 0;
+  [...(step?.querySelectorAll('input:not(.trap, [type=hidden]), textarea') ?? [])].find((field) => field.offsetParent && !field.value)?.focus();
+}
+const showWords = () => show(words, posted ? 'Thank you.' : 'Leave a comment.', posted ? 'See it on the wall' : undefined);
+const showPay = () => show(pay, 'Get Caw one month early.');
+function early() {
+  if (paid) show(done, 'Payment done.', 'Close');
+  else if (joined) showPay();
+  else show(seat, 'Get early access.');
+}
+for (const button of document.querySelectorAll('[data-early]')) button.addEventListener('click', early);
+$('.join').addEventListener('submit', (event) => {
   event.preventDefault();
-  const { email, name, comment } = words.elements;
-  const fields = [email, name, comment];
-  const button = words.querySelector('button');
-  const note = words.querySelector('.join-note');
+  if (!joined) seat.elements.email.value = event.target.elements.email.value.trim();
+  early();
+  caw();
+});
+$('.add').addEventListener('click', showWords);
+leave.addEventListener('click', () => {
+  const wall = leave.textContent === 'See it on the wall';
+  talk.close();
+  if (wall) $('.wall').scrollIntoView();
+});
+
+/** One form of the dialog: checks it, sends it, and says how it went. problem() gives back the field that is wrong and what to say. */
+function handle(form, busy, problem, after, post = (body) => send(form.action, body)) {
+  const button = form.querySelector('button');
+  const note = form.querySelector('.join-note');
+  const label = button.textContent;
+  const fields = [...form.querySelectorAll('input:not(.trap, [type=hidden]), textarea, select')];
   const say = (text, kind) => { note.textContent = text; note.className = `join-note ${kind}`; };
-  const wrong = fields.find((field) => !field.value.trim() || !field.checkValidity());
-  for (const field of fields) field.setAttribute('aria-invalid', field === wrong);
-  if (wrong) {
-    say({ email: 'That email looks off. Try it like you@example.com.', name: 'Add your name.', comment: 'Write your comment first.' }[wrong.name], 'bad');
-    wrong.focus();
+  const lock = (on) => { for (const el of [...fields, button]) el.disabled = on; };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const [wrong, why] = problem(form.elements) ?? [];
+    for (const field of fields) field.setAttribute('aria-invalid', field === wrong);
+    if (wrong) { say(why, 'bad'); wrong.focus(); return; }
+    const body = new FormData(form);
+    lock(true);
+    button.textContent = busy;
+    say('One moment.', '');
+    try {
+      await post(body);
+      say('', '');
+      after(form.elements, say);
+    } catch (error) {
+      lock(false);
+      button.textContent = label;
+      say(error.message, 'bad');
+      button.focus();
+    }
+  });
+}
+const badEmail = (email) => (!email.value.trim() || !email.checkValidity()) && [email, 'That email looks off. Try it like you@example.com.'];
+
+// Every country by its two letters; the browser knows the names.
+const COUNTRIES = 'AFAXALDZASADAOAIAQAGARAMAWAUATAZBSBHBDBBBYBEBZBJBMBTBOBQBABWBVBRIOBNBGBFBICVKHCMCAKYCFTDCLCNCXCCCOKMCGCDCKCRCIHRCUCWCYCZDKDJDMDOECEGSVGQEREESZETFKFOFJFIFRGFPFTFGAGMGEDEGHGIGRGLGDGPGUGTGGGNGWGYHTHMVAHNHKHUISINIDIRIQIEIMILITJMJPJEJOKZKEKIKPKRXKKWKGLALVLBLSLRLYLILTLUMOMGMWMYMVMLMTMHMQMRMUYTMXFMMDMCMNMEMSMAMZMMNANRNPNLNCNZNINENGNUNFMKMPNOOMPKPWPSPAPGPYPEPHPNPLPTPRQARERORURWBLSHKNLCMFPMVCWSSMSTSASNRSSCSLSGSXSKSISBSOZAGSSSESLKSDSRSJSECHSYTWTJTZTHTLTGTKTOTTTNTRTMTCTVUGUAAEGBUSUMUYUZVUVEVNVGVIWFEHYEZMZW';
+const called = new Intl.DisplayNames('en', { type: 'region' });
+seat.elements.country.append(...COUNTRIES.match(/../g).map((code) => new Option(called.of(code), code)).sort((a, b) => a.text.localeCompare(b.text, 'en')));
+
+handle(seat, 'Saving', ({ name, email, country, phone }) => (!name.value.trim() && [name, 'Add your name.'])
+  || badEmail(email) || (!country.value && [country, 'Choose your country.'])
+  || (phone.value.trim() && !/^\+?[\d\s().-]{6,24}$/.test(phone.value.trim()) && [phone, 'That number looks off. You can also leave it empty.'])
+  || null, ({ name, email, phone }) => {
+  joined = { name: name.value.trim(), email: email.value.trim(), contact: phone.value.replace(/[^+\d]/g, '') };
+  words.elements.email.value = joined.email;
+  words.elements.email.parentNode.hidden = true;
+  words.elements.name.value ||= joined.name;
+  showPay();
+  caw();
+}, async (body) => {
+  await send(seat.action, body);
+  if (posted || !body.get('comment').trim()) return;
+  // A refused comment must never stand between someone and paying. Their words wait in the form of the plus.
+  try { await send(words.action, body); } catch (error) {
+    console.warn('The comment was not posted.', error);
+    words.elements.comment.value = body.get('comment').trim();
     return;
   }
-  const body = new FormData(words);
-  for (const el of [...fields, button]) el.disabled = true;
-  button.textContent = 'Posting';
-  say('Posting your comment.', '');
+  wrote(body.get('name').trim(), body.get('comment').trim());
+});
+
+/** Their comment is saved: it shows in the dialog of the plus and on the wall. */
+function wrote(name, comment) {
+  const mine = words.querySelector('.say__mine');
+  mine.append(perch({ name, comment }));
+  mine.lastChild.dataset.tone = 4; // black: a yellow one would vanish on the yellow dialog
+  mine.hidden = false;
+  words.querySelector('.say__box').hidden = words.querySelector('.talk__ask').hidden = true;
+  const note = words.querySelector('.join-note');
+  note.textContent = 'Your comment is on the wall.';
+  note.className = 'join-note good';
+  posted = true;
+  load('reload');
+}
+
+handle(words, 'Posting', ({ email, name, comment }) => badEmail(email)
+  || (!name.value.trim() && [name, 'Add your name.']) || (!comment.value.trim() && [comment, 'Write your comment first.']) || null, ({ name, comment }) => {
+  wrote(name.value.trim(), comment.value.trim());
+  showWords();
+  leave.focus();
+  caw();
+});
+
+// ---- Paying, in Razorpay's own window. Its script is fetched only when someone presses the button.
+const checkout = () => window.Razorpay ? Promise.resolve() : new Promise((ready, fail) => {
+  const script = document.createElement('script');
+  script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+  script.onload = ready;
+  script.onerror = () => { script.remove(); fail(new Error('The payment window did not load. Turn off your ad blocker for this page and try again.')); };
+  document.head.append(script);
+});
+buy.addEventListener('click', async () => {
+  const note = pay.querySelector('.join-note');
+  const say = (text, kind) => { note.textContent = text; note.className = `join-note ${kind}`; };
+  const back = () => { buy.disabled = false; buy.textContent = 'Pay now'; };
+  buy.disabled = true;
+  buy.textContent = 'Opening payment';
+  say('', '');
   try {
-    await send(words, body);
-    const mine = words.querySelector('.say__mine');
-    mine.append(perch({ name: name.value.trim(), comment: comment.value.trim() }));
-    mine.lastChild.dataset.tone = 4; // black: a yellow one would vanish on the yellow dialog
-    mine.hidden = false;
-    words.querySelector('.say__box').hidden = words.querySelector('.talk__ask').hidden = true;
-    $('#talk-title').textContent = 'Thank you.';
-    say('Your comment is on the wall.', 'good');
-    posted = true;
-    leave.textContent = 'See it on the wall';
-    leave.focus();
-    load('reload');
-    caw();
+    const body = new FormData();
+    body.set('email', joined.email);
+    const { order, key, amount, currency } = await send('/api/pay', body);
+    await checkout();
+    const { name, email, contact } = joined;
+    let outcome = ['No payment was made. Your place on the list is saved.', ''];
+    const till = new window.Razorpay({
+      key, amount, currency, order_id: order, name: 'Caw', description: 'Early access, for life',
+      prefill: { name, email, ...(contact.startsWith('+') && { contact }) },
+      theme: { color: '#060607' },
+      modal: { ondismiss: () => { if (paid) return; back(); showPay(); say(...outcome); } },
+      handler: async (result) => {
+        paid = true;
+        done.querySelector('.done__number').textContent = result.razorpay_payment_id;
+        show(done, 'Payment done.', 'Close');
+        caw();
+        const proof = new FormData();
+        for (const field of ['order_id', 'payment_id', 'signature']) proof.set(field, result[`razorpay_${field}`]);
+        // Razorpay also tells the server itself, so a lost connection here loses nothing.
+        await send('/api/paid', proof).catch((error) => console.warn('The payment is confirmed later.', error));
+      },
+    });
+    // Razorpay's window explains it too and offers another try; this is for whoever closes it after that.
+    till.on('payment.failed', ({ error }) => { outcome = [`The payment did not go through. ${error?.description ?? ''} You can try again.`, 'bad']; });
+    talk.close(); // an open dialog would lie over the payment window
+    till.open();
   } catch (error) {
-    for (const el of [...fields, button]) el.disabled = false;
-    button.textContent = 'Post comment';
+    back();
     say(error.message, 'bad');
-    button.focus();
+    if (!talk.open) showPay();
   }
 });
+
 
 // ---- "Click me": now and then the email field or the plus button gives a small pop, until it has been used once.
 if (!calm) {

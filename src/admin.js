@@ -123,10 +123,12 @@ copy?.addEventListener('click', async () => {
   setTimeout(() => { copy.textContent = 'Copy emails'; }, 1800);
 });`);
 
+const ANSWERS = ['Name', 'Country', 'Mobile', 'Paid'];
+const answers = ({ name, country, phone, payment }) => [name, country, phone, payment && `Paid $14 (${payment})`].map((value) => value ?? '');
 const peopleList = (rows) => list({
   title: 'Early access', view: '', rows,
-  head: ['Email', 'Code', 'Joined', ...ABOUT],
-  row: (item) => `<td class="find-me email">${escape(item.email)}</td><td class="find-me">${escape(item.code)}</td><td>${stamp(item.created_at)}</td>${aboutCells(item)}`,
+  head: ['Email', 'Code', 'Joined', ...ANSWERS, ...ABOUT],
+  row: (item) => `<td class="find-me email">${escape(item.email)}</td><td class="find-me">${escape(item.code)}</td><td>${stamp(item.created_at)}</td>${answers(item).map((value, i) => `<td class="find-me about"><span class="only-small">${ANSWERS[i]}: </span>${escape(value) || 'No'}</td>`).join('')}${aboutCells(item)}`,
   search: 'Search anything',
   empty: 'Nobody yet. The first email will show up here.',
 });
@@ -154,7 +156,7 @@ const failed = (error) => {
   return page('<main class="door"><h1>That did not work.</h1><p>The database did not answer. Reload to try again.</p></main>', { status: 500 });
 };
 
-export async function admin(request, env, sql) {
+export async function admin(request, env) {
   const { pathname, searchParams } = new URL(request.url);
   const { ADMIN_KEY, ADMIN_USER, ADMIN_PASSWORD } = env;
   if (!ADMIN_KEY || !ADMIN_USER || !ADMIN_PASSWORD || !(await same(env, pathname, `/admin/${ADMIN_KEY}`))) {
@@ -176,12 +178,11 @@ export async function admin(request, env, sql) {
       const id = String(form.get('id'));
       if (!/^[0-9a-f-]{36}$/.test(id)) return new Response('Bad request', { status: 400, headers: HEADERS });
       try {
-        await sql`update caw_comments set shown = ${form.get('show') === '1'} where id = ${id}`;
+        await env.store.show(id, form.get('show') === '1');
       } catch (error) { return failed(error); }
       return new Response(null, { status: 303, headers: { ...HEADERS, Location: `${pathname}?comments` } });
     }
-    const { success } = await env.LIMIT.limit({ key: `admin ${request.headers.get('cf-connecting-ip') ?? 'local'}` });
-    if (!success) return signIn('Too many tries. Wait a minute, then try again.', 429);
+    if (!(await env.store.take(await sign(env, `admin ${request.headers.get('cf-connecting-ip') ?? 'local'}`), 5, 60))) return signIn('Too many tries. Wait a minute, then try again.', 429);
     const known = await same(env, form.get('user'), ADMIN_USER);
     if (!(await same(env, form.get('password'), ADMIN_PASSWORD)) || !known) return signIn('That username or password is not right.', 401);
     const end = Math.floor(Date.now() / 1000) + WEEK;
@@ -193,23 +194,21 @@ export async function admin(request, env, sql) {
   if (searchParams.has('visits')) {
     try {
       if (searchParams.has('csv')) {
-        const all = await sql`select visitor, created_at, seconds, depth, place, timezone, device, language, source from caw_visits order by created_at desc`;
+        const all = await env.store.visits();
         return csv('caw-visits', ['when', 'visitor', 'seconds on page', 'got to', 'came from site', ...ABOUT_CSV], all.map((visit) => [iso(visit.created_at), visit.visitor.slice(0, 12), visit.seconds, part(visit.depth), cameFrom(visit.source), ...aboutLine(visit)]));
       }
       const wanted = searchParams.get('visits');
       const unit = Object.hasOwn(UNITS, wanted) ? wanted : 'day';
       const zone = request.cf?.timezone ?? 'UTC';
-      return visitsPage(await readVisits(sql, unit, zone), unit, zone);
+      return visitsPage(await readVisits(env.store, unit, zone), unit, zone);
     } catch (error) { return failed(error); }
   }
 
   let people, comments;
   try {
-    [people, comments] = await Promise.all([
-      sql`select email, code, created_at, place, timezone, device, language, source from caw_early_access order by created_at desc`,
-      sql`select c.id, c.name, c.email, c.comment, c.shown, c.created_at, c.place, c.timezone, c.device, c.language, c.source, e.email is not null as reserved
-        from caw_comments c left join caw_early_access e on e.email = c.email order by c.created_at desc`,
-    ]);
+    [people, comments] = await Promise.all([env.store.people(), env.store.comments()]);
+    const known = new Set(people.map((item) => item.email));
+    for (const item of comments) item.reserved = known.has(item.email);
   } catch (error) { return failed(error); }
 
   if (searchParams.has('comments')) {
@@ -217,6 +216,6 @@ export async function admin(request, env, sql) {
     return csv('caw-comments', ['name', 'email', 'comment', 'sent', 'on the wall', 'early access', ...ABOUT_CSV], comments.map((item) => [
       item.name, item.email, item.comment, iso(item.created_at), item.shown ? 'yes' : 'no', item.reserved ? 'yes' : 'no', ...aboutLine(item)]));
   }
-  if (searchParams.has('csv')) return csv('caw-early-access', ['email', 'code', 'joined', ...ABOUT_CSV], people.map((item) => [item.email, item.code, iso(item.created_at), ...aboutLine(item)]));
+  if (searchParams.has('csv')) return csv('caw-early-access', ['email', 'code', 'joined', 'name', 'country', 'mobile', 'paid', ...ABOUT_CSV], people.map((item) => [item.email, item.code, iso(item.created_at), ...answers(item), ...aboutLine(item)]));
   return peopleList(people);
 }

@@ -1,0 +1,180 @@
+# getcaw.com on AWS: Amplify serves the files, one small Lambda answers /api and /admin, DynamoDB keeps the lists.
+# Nothing runs, or costs, while nobody visits. aws/deploy.sh creates and updates it.
+Parameters:
+  Door: { Type: String, NoEcho: true }
+  AdminKey: { Type: String, NoEcho: true }
+  AdminUser: { Type: String, NoEcho: true }
+  AdminPassword: { Type: String, NoEcho: true }
+  MailUser: { Type: String, Default: "" }
+  MailPassword: { Type: String, NoEcho: true, Default: "" }
+  PaidEmails: { Type: String, Default: "" }
+  Discord: { Type: String, Default: "" }
+  MailModel: { Type: String, Default: "" }
+  RazorpayId: { Type: String, Default: "" }
+  RazorpaySecret: { Type: String, NoEcho: true, Default: "" }
+  RazorpayWebhook: { Type: String, NoEcho: true, Default: "" }
+Resources:
+  # What people send. Kept even if this stack is deleted, with a copy of every moment of the last 35 days.
+  People:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "${AWS::StackName}-people"
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions: [{ AttributeName: email, AttributeType: S }]
+      KeySchema: [{ AttributeName: email, KeyType: HASH }]
+  Orders:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "${AWS::StackName}-orders"
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+  Comments:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "${AWS::StackName}-comments"
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+  Visits:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "${AWS::StackName}-visits"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+  Limits: # DynamoDB clears old rows by itself
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-limits"
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification: { AttributeName: until, Enabled: true }
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 14 }
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: caw
+          PolicyDocument:
+            Statement:
+              - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !GetAtt Logs.Arn }
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Scan]
+                Resource: [!GetAtt People.Arn, !GetAtt Orders.Arn, !GetAtt Comments.Arn, !GetAtt Visits.Arn, !GetAtt Limits.Arn]
+              - Effect: Allow # writes the personal part of the emails, only with MAIL_MODEL set
+                Action: bedrock:InvokeModel
+                Resource: ["arn:aws:bedrock:*::foundation-model/anthropic.claude-*", !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*.anthropic.claude-*"]
+  Api:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 512
+      Timeout: 25
+      Role: !GetAtt Role.Arn
+      LoggingConfig: { LogGroup: !Ref Logs }
+      Code: { ZipFile: "exports.handler = async () => ({ statusCode: 503 })" } # deploy.sh puts the real code in
+      Environment:
+        Variables:
+          TABLES: !Ref AWS::StackName
+          DOOR: !Ref Door
+          ADMIN_KEY: !Ref AdminKey
+          ADMIN_USER: !Ref AdminUser
+          ADMIN_PASSWORD: !Ref AdminPassword
+          MAIL_USER: !Ref MailUser
+          google_app_password: !Ref MailPassword
+          PAID_EMAILS: !Ref PaidEmails
+          DISCORD_URL: !Ref Discord
+          MAIL_MODEL: !Ref MailModel
+          RAZORPAY_KEY_ID: !Ref RazorpayId
+          RAZORPAY_KEY_SECRET: !Ref RazorpaySecret
+          RAZORPAY_WEBHOOK_SECRET: !Ref RazorpayWebhook
+  ApiUrl:
+    Type: AWS::Lambda::Url
+    Properties: { AuthType: NONE, TargetFunctionArn: !GetAtt Api.Arn }
+  ApiUrlOpen: # a function address needs both permissions; the secret first part of the path is what keeps strangers out
+    Type: AWS::Lambda::Permission
+    Properties: { Action: lambda:InvokeFunctionUrl, FunctionName: !Ref Api, Principal: "*", FunctionUrlAuthType: NONE }
+  ApiOpen:
+    Type: AWS::Lambda::Permission
+    Properties: { Action: lambda:InvokeFunction, FunctionName: !Ref Api, Principal: "*", InvokedViaFunctionUrl: true }
+  Site:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Ref AWS::StackName
+      Platform: WEB
+      CustomRules:
+        - { Source: "/api/<*>", Target: !Sub "${ApiUrl.FunctionUrl}${Door}/api/<*>", Status: "200" }
+        - { Source: "/admin/<*>", Target: !Sub "${ApiUrl.FunctionUrl}${Door}/admin/<*>", Status: "200" }
+      CustomHeaders: |
+        customHeaders:
+          - pattern: '**'
+            headers:
+              - key: 'Strict-Transport-Security'
+                value: 'max-age=31536000'
+              - key: 'X-Content-Type-Options'
+                value: 'nosniff'
+              - key: 'X-Frame-Options'
+                value: 'SAMEORIGIN'
+              - key: 'Referrer-Policy'
+                value: 'strict-origin-when-cross-origin'
+          - pattern: 'fonts/*'
+            headers:
+              - key: 'Cache-Control'
+                value: 'public, max-age=31536000, immutable'
+  Main:
+    Type: AWS::Amplify::Branch
+    Properties: { AppId: !GetAtt Site.AppId, BranchName: main, Stage: PRODUCTION }
+  # GitHub signs in with this role to put a change on main live. Only that branch of that repository, and only to upload the page and the code.
+  GitHub:
+    Type: AWS::IAM::OIDCProvider # one per AWS account
+    Properties: { Url: "https://token.actions.githubusercontent.com", ClientIdList: [sts.amazonaws.com] }
+  GitHubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHub }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: "repo:itsmohitrohilla@53316917/caw-page@1509753935:ref:refs/heads/main"
+      Policies:
+        - PolicyName: upload
+          PolicyDocument:
+            Statement:
+              - { Effect: Allow, Action: cloudformation:DescribeStacks, Resource: !Ref AWS::StackId }
+              - { Effect: Allow, Action: lambda:UpdateFunctionCode, Resource: !GetAtt Api.Arn }
+              - Effect: Allow
+                Action: [amplify:CreateDeployment, amplify:StartDeployment, amplify:GetJob]
+                Resource:
+                  - !Sub "arn:aws:amplify:${AWS::Region}:${AWS::AccountId}:apps/${Site.AppId}/branches/main"
+                  - !Sub "arn:aws:amplify:${AWS::Region}:${AWS::AccountId}:apps/${Site.AppId}/branches/main/*"
+Outputs:
+  GitHubRole: { Value: !GetAtt GitHubRole.Arn }
+  App: { Value: !GetAtt Site.AppId }
+  Function: { Value: !Ref Api }
+  Address: { Value: !Sub "https://main.${Site.DefaultDomain}" }

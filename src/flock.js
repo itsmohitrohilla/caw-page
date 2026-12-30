@@ -40,7 +40,7 @@ export async function createFlock(yard, scene, first) {
       const box = yard.getBoundingClientRect();
       const seen = box.top < vh && box.bottom > 0;
       for (const w of friends) w.crow.object.visible = w.shade.visible = seen;
-      if (!seen) return;
+      if (!seen) { lead.top = box.top + lead.y; return; } // so the big crow leaves with its yard
       const low = size * 1.05, deep = box.height - 8;
       const side = size * 0.7;
       const inside = (w, x, y) => { w.tx = min(box.width - side, max(side, x)); w.ty = min(deep, max(low, y)); };
