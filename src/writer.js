@@ -21,7 +21,7 @@ Give only the middle of the email: no greeting, no sign-off, no subject. Separat
 
 const TASKS = {
   comment: 'They left this comment on our website. Write 2 short paragraphs, 40 to 80 words in all.',
-  paid: 'They just paid for early access, as one of our first 100 people. Write 1 short paragraph, 25 to 50 words, thanking them the way a person would. If there is a comment from them, connect to it. The practical details follow after your paragraph, so leave them out. You may leave out the question.',
+  paid: 'They just paid for early access, as one of our first people. Write 1 short paragraph, 25 to 50 words, thanking them the way a person would. If there is a comment from them, connect to it. The practical details follow after your paragraph, so leave them out. You may leave out the question.',
 };
 
 // A stranger can type any comment next to someone else's email, so nothing that could be a link, a contact, a price or code gets through.

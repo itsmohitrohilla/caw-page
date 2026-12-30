@@ -135,7 +135,6 @@ async function comments(request, env) {
 
 // ---- Early access for $14, through Razorpay. The price lives here; the page only shows it.
 const PRICE = { amount: 1400, currency: 'USD' }; // cents
-const PLACES = 100; // the page promises this number
 const signed = (secret, message, signature) => {
   const right = createHmac('sha256', secret).update(message).digest();
   const given = Buffer.from(String(signature ?? ''), 'hex');
@@ -150,8 +149,6 @@ async function pay(request, env) {
   if (!key || !secret) return reply(503, 'You cannot pay yet. Your place is saved and we will email you.');
   try {
     if ((await env.store.person(email))?.payment) return reply(409, 'This email already has early access. Nothing more to pay.');
-    // shortcut: people who are paying at the same moment can go a few over; hold a place per order if that ever happens.
-    if ((await env.store.people()).filter((item) => item.payment).length >= PLACES) return reply(409, 'All 100 places are taken. You are on the list, and we email you at launch.');
     const response = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
       headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}`, 'Content-Type': 'application/json' },

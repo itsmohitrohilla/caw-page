@@ -221,15 +221,11 @@ test('opens an order for $14, whatever the page asks for, and never charges twic
   assert.equal((await send('/api/pay', { email: 'c@b.co' })).status, 503); // no keys yet
 });
 
-test('sells 100 places and not one more', async (t) => {
+test('keeps selling after the first 100 people', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'order_1' }));
   const { store, send } = setup();
-  for (let i = 0; i < 99; i += 1) await store.join({ email: `${i}@b.co`, payment: `pay_${i}` });
-  assert.equal((await send('/api/pay', { email: 'sam@example.com' })).status, 200);
-  await store.join({ email: '99@b.co', payment: 'pay_99' });
-  const full = await send('/api/pay', { email: 'late@example.com' });
-  assert.equal(full.status, 409);
-  assert.match((await full.json()).error, /All 100 places are taken/);
+  for (let i = 0; i < 100; i += 1) await store.join({ email: `${i}@b.co`, payment: `pay_${i}` });
+  assert.equal((await send('/api/pay', { email: 'late@example.com' })).status, 200);
 });
 
 test('believes a payment only with a right signature', async () => {

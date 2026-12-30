@@ -37,7 +37,7 @@ export const commented = ({ name, discord, written, support }) => letter('Thanks
 export const bought = ({ name, payment, discord, written, support }) => letter("You're in. Caw is yours for life", [
   hello(name),
   ...(written ?? ["Thank you. You just paid for an app that isn't finished yet, and we don't take that lightly."]),
-  "You're one of the first 100 people behind Caw. Your $14 goes into building it. In return Caw is yours for life, with every update and our support, and there's nothing more to pay. At launch it will cost $59.",
+  "You're one of the first people behind Caw. Your $14 goes into building it. In return Caw is yours for life, with every update and our support, and there's nothing more to pay. At launch it will cost $59.",
   "We're still working on the app. You'll get your copy at this address one month before the public launch.",
   ...community(discord),
   'One thing we would love to know: what should Caw do for you first?',

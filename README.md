@@ -27,7 +27,7 @@ the admin list and CSV.
 The buttons open one form: name, email, country, an optional mobile number and an optional comment (`/api/early-access`, `/api/comments`).
 Right after it comes the $14 card with "Pay now" (`/api/pay`, Razorpay, table `caw-orders`). Paying is optional. A payment counts once its
 signature is checked, from the page (`/api/paid`) or from Razorpay itself (`/api/razorpay`, event `order.paid`). People who paid get the
-app one month before the public launch. Only 100 people can pay (`PLACES` in `src/worker.js`). Payments need `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
+app one month before the public launch. There is no limit on how many can pay; the 100 on the page is a goal, and the page says so. Payments need `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
 
 ## The emails
 
