@@ -61,7 +61,7 @@ Every public page also carries the Google tag `GTM-PCJ5M9NK` (Google Analytics);
 mostly the film, about 12 MB for a full visit. Deleting the stack keeps the lists.
 
 It reads `.env` (never committed): `AWS_access_key_id`, `AWS_secret_access_key`, `ADMIN_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `MAIL_USER`,
-`google_app_password`, `PAID_EMAILS`, `DISCORD_URL`, `MAIL_MODEL` and the three `RAZORPAY_` values. Without live Razorpay keys (`rzp_live_`), "Pay now" says it is not open yet; test keys only work with `npm run dev`.
+`google_app_password`, `PAID_EMAILS`, `DISCORD_URL`, `MAIL_MODEL`, `LIVE_API_KEY`, `LIVE_KEY_SECRET` (Razorpay's live keys) and `RAZORPAY_WEBHOOK_SECRET`. Without the live keys, "Pay now" says it is not open yet. `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are the test keys, for `npm run dev`.
 After changing one, or `aws/template.yaml`, deploy again from this Mac.
 
 A push to `main` also goes live by itself: GitHub (`.github/workflows/live.yml`) runs the tests, then the same script. It signs in with a

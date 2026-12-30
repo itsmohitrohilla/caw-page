@@ -21,13 +21,13 @@ npx esbuild aws/handler.js --bundle --minify --platform=node --target=node22 --e
 (cd public && zip -qr "$work/site.zip" . -x '*.DS_Store')
 
 if [ -f .env ]; then
-# Test keys would take a pretend payment and thank the buyer for it, so payments stay closed until .env holds the live ones.
-case $(get RAZORPAY_KEY_ID) in rzp_live_*) live=1 ;; *) live= ; echo "Payments are closed: no live Razorpay key in .env" ;; esac
+# Only the live keys go to the site; the RAZORPAY_KEY_ ones are test keys for npm run dev. Without live keys, payments stay closed.
+case $(get LIVE_API_KEY) in rzp_live_*) live=1 ;; *) live= ; echo "Payments are closed: no live Razorpay key in .env" ;; esac
 # The secrets go through that private folder, never through the command line.
 DOOR=$(printf %s "$(get ADMIN_KEY) door" | openssl dgst -sha256 -hmac "$(get ADMIN_PASSWORD)" | awk '{print $NF}')
 for pair in "Door=$DOOR" "AdminKey=$(get ADMIN_KEY)" "AdminUser=$(get ADMIN_USER)" "AdminPassword=$(get ADMIN_PASSWORD)" \
   "MailUser=$(get MAIL_USER)" "MailPassword=$(get google_app_password)" "PaidEmails=$(get PAID_EMAILS)" "Discord=$(get DISCORD_URL)" "MailModel=$(get MAIL_MODEL)" \
-  "RazorpayId=${live:+$(get RAZORPAY_KEY_ID)}" "RazorpaySecret=${live:+$(get RAZORPAY_KEY_SECRET)}" "RazorpayWebhook=$(get RAZORPAY_WEBHOOK_SECRET)"; do printf '%s\0' "$pair"; done |
+  "RazorpayId=${live:+$(get LIVE_API_KEY)}" "RazorpaySecret=${live:+$(get LIVE_KEY_SECRET)}" "RazorpayWebhook=$(get RAZORPAY_WEBHOOK_SECRET)"; do printf '%s\0' "$pair"; done |
   node -e 'process.stdout.write(JSON.stringify(require("fs").readFileSync(0,"utf8").split("\0").filter(Boolean)))' > "$work/values.json"
 aws cloudformation deploy --stack-name "$STACK" --template-file aws/template.yaml --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides "file://$work/values.json"
 fi
